@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="PKU Learner 是永久免费的北大课程学习助手。同步教学网课件和作业，按学期查找资料，把课堂回放整理成可阅读、可追问的笔记。支持 Windows、macOS 和 Linux。">
+  <meta name="description" content="PKU Learner 是永久免费的北大课程学习助手。同步教学网课件、成绩和作业，按学期查找资料，把课堂回放整理成可阅读、可追问的笔记。支持 Windows、macOS、Linux、Android、iOS 与鸿蒙。">
   <meta name="theme-color" content="#faf9f7">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="stylesheet" href="site.css">
@@ -22,41 +22,42 @@
   <main id="home">
     <section class="hero wrap" aria-labelledby="intro">
       <div class="hero-heading">
-        <p class="kicker">北大教学网桌面助手</p>
+        <p class="kicker">北大教学网全平台学习助手</p>
         <h1 id="intro">课件、回放和笔记，<br><em>按课程收好。</em></h1>
       </div>
       <div class="hero-description">
-        <p>同步北大教学网的课程资料，把一节回放整理成笔记。复习时，既能跨课程找讲义，也能回到老师讲过的那段原话。</p>
-        <div class="hero-actions"><a id="hero-download" class="button primary" href="#download">下载桌面版</a><strong class="price">永久免费</strong></div>
-        <p class="hero-platforms">Windows、macOS 和 Linux <a href="#download">所有安装包</a></p>
+        <p>同步北大教学网的课程资料、成绩与大纲，把一节回放整理成笔记。复习时，既能在电脑双栏对照，也能在手机随时查找讲义与追问原话。</p>
+        <div class="hero-actions"><a id="hero-download" class="button primary" href="#download">下载安装包</a><strong class="price">永久免费</strong></div>
+        <p class="hero-platforms">Windows、macOS、Linux、Android、iOS 与鸿蒙 <a href="#download">所有安装包</a></p>
         <p class="hero-cost">选用 AI 功能时使用自己的 API Key，费用由服务商决定。</p>
       </div>
     </section>
 
     <section id="courses" class="showcase wrap" aria-label="教学网界面预览">
       <div class="showcase-top">
-        <div class="showcase-title"><span class="edition">0.8.0</span><h2>教学网复习工作台</h2></div>
+        <div class="showcase-title"><span class="edition">0.9.0</span><h2>教学网复习工作台</h2></div>
         <div class="shot-switch" role="group" aria-label="选择教学网截图">
           <a class="active" href="screenshots/teaching-library-080.webp" aria-current="true" data-shot="library">课程与截止</a>
           <a href="screenshots/teaching-search-080.webp" data-shot="search">跨课全文搜索</a>
           <a href="screenshots/teaching-split-080.webp" data-shot="reader">双栏对照与编辑</a>
           <a href="screenshots/teaching-review-080.webp" data-shot="review">AI 课程复习</a>
+          <a href="screenshots/mobile-teaching-library-090.webp" data-shot="mobile">手机与鸿蒙</a>
         </div>
       </div>
       <figure class="product-figure">
         <a id="shot-full" class="main-shot" href="screenshots/teaching-library-080.webp" aria-label="查看课程与截止原图">
-          <img id="product-shot" src="screenshots/teaching-library-080.webp" width="1310" height="1059" alt="PKU Learner 0.8.0 教学网界面：14 天截止提醒、目录分组课件与 PPTX 笔记支持">
+          <img id="product-shot" src="screenshots/teaching-library-080.webp" width="1310" height="1059" alt="PKU Learner 0.9.0 教学网界面：14 天截止提醒、目录分组课件、成绩与手机端同步">
         </a>
-        <figcaption><p id="shot-description" aria-live="polite">置顶常用课程，课件按目录折叠分组、支持 PPTX 生成笔记，14 天内考试与作业一键加入日历。</p><a id="shot-original" href="screenshots/teaching-library-080.webp">查看原图</a></figcaption>
+        <figcaption><p id="shot-description" aria-live="polite">置顶常用课程，课件按目录折叠分组、支持 PPTX/DOCX 与多栏目同步，14 天内考试与作业一键加入日历。</p><a id="shot-original" href="screenshots/teaching-library-080.webp">查看原图</a></figcaption>
       </figure>
     </section>
 
     <section class="course-work wrap" aria-labelledby="course-heading">
       <div class="section-head"><h2 id="course-heading">从跟课到复习</h2></div>
       <div class="scenario-grid">
-        <article><h3>上课前，把讲义收齐</h3><p>自动同步本学期的 PDF、PPTX 课件和作业附件，按原目录分组展示，14 天内的考试与截止支持一键加入日历。</p></article>
-        <article><h3>课后，双栏整理并润色笔记</h3><p>讲义与笔记、笔记与带时间段转写可双栏对照阅读，应用内直接编辑 Markdown 并保存，手改冲突可一键对比合并。</p></article>
-        <article><h3>考前，跨课全文检索与整课问答</h3><p>直接搜索笔记、转写与课件正文并定位高亮；还可对整门课发起 AI 复习问答，生成公式速查与自测题并回跳原文。</p></article>
+        <article><h3>上课前，把讲义与大纲收齐</h3><p>自动同步本学期的 PDF、PPTX、DOCX 课件、大纲、成绩和作业附件，按原目录分组展示，14 天内的考试与截止支持一键加入日历。</p></article>
+        <article><h3>课后，双栏整理并润色笔记</h3><p>讲义与笔记、笔记与带时间段转写可双栏对照阅读，应用内直接编辑 Markdown、导出 PDF，手改冲突可一键对比合并。</p></article>
+        <article><h3>考前，跨课检索与手机随时复习</h3><p>跨课程全文搜索笔记、转写与课件正文，支持整课 AI 复习问答与 Ctrl+K 命令直达；配对手机（Android / iOS / 鸿蒙）即可随时复习。</p></article>
       </div>
     </section>
 
@@ -75,19 +76,20 @@
     <section id="privacy" class="guide wrap" aria-labelledby="guide-heading">
       <div class="guide-intro"><h2 id="guide-heading">开始使用</h2><p>准备好校园卡账号，再选一个存放课程资料的本地文件夹。</p></div>
       <div class="faq">
-        <details open><summary>第一次怎样同步课程？</summary><p>在「设置 → 教学网」用自己的校园卡账号登录并选择资料目录，进入教学网同步课程。基础同步、附件下载和本地搜索均可直接使用。</p></details>
-        <details><summary>软件免费吗？AI 服务怎样计费？</summary><p>PKU Learner 桌面应用永久免费。使用 AI 功能时，在「设置 → AI 模型」配置自己的 API Key。硅基流动中国站负责语音转写，官方 DeepSeek 用于整理笔记、资料问答和公告摘要。费用及免费额度由对应服务商决定。</p></details>
-        <details><summary>课程资料和登录信息保存在哪里？</summary><p>课件、作业、笔记和保留的视频按课程存入你选择的文件夹。教学网登录信息加密保存在本机。回放视频默认在生成笔记后清理，可以在设置中选择保留。</p></details>
+        <details open><summary>第一次怎样同步课程？</summary><p>在「设置 → 教学网」用自己的校园卡账号登录并选择资料目录，进入教学网同步课程。基础同步、附件下载、成绩与本地搜索均可直接使用。</p></details>
+        <details><summary>如何在 Android、iOS 和鸿蒙手机上使用？</summary><p>电脑端打开 PKU Learner 后，Android 可直接安装 APK，iOS 可通过 AltStore / SideStore / Sideloadly 安装 IPA（或 Safari 添加到主屏幕），鸿蒙（HarmonyOS / HarmonyOS NEXT）在华为浏览器打开电脑局域网同步地址并点击「添加到桌面」即可免安装全屏使用。配对电脑后即可在底部「教学网」随时看课件、PDF 讲义、成绩与笔记。</p></details>
+        <details><summary>软件免费吗？AI 服务怎样计费？</summary><p>PKU Learner 全平台永久免费。使用 AI 功能时，在「设置 → AI 模型」配置自己的 API Key。硅基流动中国站负责语音转写，官方 DeepSeek 用于整理笔记、资料问答和公告摘要。费用及免费额度由对应服务商决定。</p></details>
+        <details><summary>课程资料和登录信息保存在哪里？</summary><p>课件、作业、笔记和保留的视频按课程存入你选择的文件夹。教学网登录信息加密保存在本机，不会上传到第三方服务器，也不会发送给手机端。回放视频默认在生成笔记后清理，可以在设置中选择保留。</p></details>
         <details><summary>整理笔记时，哪些内容会发给 AI？</summary><p>扫描课件和回放关键画面在本机识别。使用语音转写时，音频分段发送给硅基流动。生成笔记、问答或摘要时，相关文字发送给配置的官方 DeepSeek。</p></details>
       </div>
     </section>
 
     <section id="download" class="download-band" aria-labelledby="download-heading">
       <div class="wrap download">
-        <div class="section-head"><h2 id="download-heading">下载 PKU Learner</h2><p>选择适合这台电脑的安装包。安装后，应用会检查新版本，并在更新前校验文件。</p></div>
+        <div class="section-head"><h2 id="download-heading">下载 PKU Learner</h2><p>选择适合当前设备的安装包。桌面端安装后会自动检查新版本，并在更新前校验文件。</p></div>
         <div id="release" class="release" aria-live="polite"><p>正在读取发布信息。</p></div>
         <noscript><p>请从 <a href="https://github.com/oceanlby/pku-learner/releases">GitHub Releases</a> 获取各平台安装包。</p></noscript>
-        <details class="install-help"><summary>安装与平台说明</summary><p>支持 Windows x64、macOS Apple 芯片和 Intel 芯片，以及 Linux x64。Mac 可在苹果菜单的「关于本机」查看芯片。Linux 需要启用并解锁系统密钥环来保存教学网登录信息。</p><p>Windows 安装包未经代码签名，macOS 安装包未经 Apple 公证，首次安装时系统可能提示。可通过公开的 SHA-256 校验文件核对下载结果。</p></details>
+        <details class="install-help"><summary>安装与平台说明（桌面 / Android / iOS / 鸿蒙）</summary><p>桌面端支持 Windows x64、macOS Apple 芯片和 Intel 芯片，以及 Linux x64。移动端提供 Android APK 与 iOS 未签名 IPA（需用 AltStore / SideStore / Sideloadly 或个人 Apple 证书签名安装）；鸿蒙（HarmonyOS / HarmonyOS NEXT）推荐用华为浏览器打开电脑同步地址并「添加到桌面」作为 PWA 使用，也可使用源码仓 <code>apps/harmony/</code> 在 DevEco Studio 构建原生 ArkWeb 应用。</p><p>Windows 安装包未经代码签名，macOS 安装包未经 Apple 公证，首次安装时系统可能提示。可通过公开的 SHA-256 校验文件核对下载结果。</p></details>
       </div>
     </section>
   </main>

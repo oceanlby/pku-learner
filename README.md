@@ -1,10 +1,10 @@
 # PKU Learner
 
-**北大课程学习助手 · 永久免费**　支持 Windows、macOS 和 Linux。
+**北大课程学习助手 · 永久免费**　支持 Windows、macOS、Linux，以及 Android、iOS 与鸿蒙（HarmonyOS）。
 
-期末复习，只记得老师讲过「奇异值分解」，却想不起在哪个 PDF、哪篇笔记或哪段回放里？在 PKU Learner 里输入关键词，直接跨课程检索本学期的**笔记正文、语音转写与已提取课件**；点开结果进入**双栏对照阅读器**，边看讲义边改笔记，还可以直接向**整门课**发起 AI 复习问答。
+期末复习，只记得老师讲过「奇异值分解」，却想不起在哪个 PDF、哪篇笔记或哪段回放里？在 PKU Learner 里输入关键词，直接跨课程检索本学期的**笔记正文、语音转写与已提取课件**；点开结果进入**双栏对照阅读器**，边看讲义边改笔记，还可以直接向**整门课**发起 AI 复习问答。手机配对电脑后，还可在 Android、iOS 和鸿蒙设备上随时浏览课程、PDF、成绩与笔记。
 
-[下载桌面版](https://oceanlby.github.io/pku-learner/#download) · [查看 0.8.0 更新](https://github.com/oceanlby/pku-learner/releases/tag/v0.8.0)
+[下载全平台安装包](https://oceanlby.github.io/pku-learner/#download) · [查看 0.9.0 更新](https://github.com/oceanlby/pku-learner/releases/tag/v0.9.0)
 
 **软件永久免费。** 同步课程、下载资料、跨课全文检索、双栏阅读和笔记编辑都可以直接使用。需要 AI 转写、整理笔记或复习问答时，填写自己的 API Key，用量和费用按相应服务商的规则计算。
 
@@ -35,6 +35,12 @@
 2. 打开「设置 → 教学网」，用自己的校园卡账号登录。
 3. 选择资料保存文件夹，在「教学网」点击「立即同步」。
 4. 如需 AI 功能，在「设置 → AI 模型」填写对应服务的 Key。回放语音转写用硅基流动中国站，教学网的笔记整理、复习问答和公告摘要用 DeepSeek 官方 API。
+
+## 手机与鸿蒙使用方式
+
+- **Android**：下载 Release 中的 `pku-learner-0.9.0-android.apk` 直接安装，在「设置 → 同步与设备」配对电脑后即可在底部「教学网」浏览资料、阅读 PDF、全文检索与编辑笔记。
+- **iOS**：下载 `pku-learner-0.9.0-ios-unsigned.ipa`（可使用 AltStore / SideStore / Sideloadly 或个人证书签名安装），或直接在 Safari 打开电脑同步地址并「添加到主屏幕」。
+- **鸿蒙（HarmonyOS / HarmonyOS NEXT）**：在华为浏览器打开电脑局域网同步地址 → 菜单「添加到桌面」，即可免安装全屏作为独立应用使用。
 
 ## 资料与隐私
 

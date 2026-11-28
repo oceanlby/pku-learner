@@ -15,6 +15,10 @@ const views = {
     alt: '整门课 AI 复习问答面板，内置公式汇总、易错点对比与考前自测模板',
     detail: '围绕整门课多份资料发起 AI 复习问答，内置公式汇总与考前自测模板，答案引用可一键跳回原文。',
   },
+  mobile: {
+    alt: 'PKU Learner 0.9.0 手机端教学网界面：连接电脑资料库查看课程、14 天截止、全文搜索与笔记编辑',
+    detail: '支持 Android APK、iOS IPA 与鸿蒙 PWA，配对电脑后即可在手机上浏览课件、PDF、成绩与笔记。',
+  },
 };
 
 const links = document.querySelectorAll('.shot-switch a');
