@@ -1,42 +1,42 @@
 {
-  "tag_name": "v0.8.0",
-  "body": "**PKU Learner 永久免费。** 0.8.0 把教学网升级为完整的课程复习工作台：支持跨课程全文检索、双栏对照阅读与内联编辑笔记、整门课 AI 复习问答、PPTX 课件笔记生成，并修复了硅基流动语音转写状态检查误报红叉的问题。\n\n[选择适合你电脑的安装包](https://oceanlby.github.io/pku-learner/#download) · [阅读使用说明](https://github.com/oceanlby/pku-learner/blob/v0.8.0/README.md)\n\n### 跨课程全文检索，直达原话与页码\n\n在「教学网」搜索框输入知识点关键词（即使文件名里没有出现），即可跨课程检索本学期的 **Markdown 笔记、语音转写与已提取 PDF/PPTX 课件正文**。结果列出命中片段及章节/页码，点击「定位查看」直接跳到对应位置并高亮关键词。\n\n![跨课程全文检索结果，展示笔记、转写与课件正文片段](https://raw.githubusercontent.com/oceanlby/pku-learner/v0.8.0/screenshots/teaching-search-080.webp)\n\n### 双栏对照阅读 + 应用内直接编辑笔记\n\n- **双栏对照**：阅读 PDF 讲义时一键对照对应笔记，阅读笔记时一键对照语音转写或原课件，也可自由切换本课任意资料。\n- **内联编辑与冲突合并**：直接在应用内编辑 Markdown 笔记并实时预览（`Ctrl/Cmd+S` 保存）。手改笔记或总笔记产生待确认草稿时，阅读器顶部直接提供原稿与新稿对比，支持一键「采用新稿覆盖」或「保留原稿并删除草稿」。\n\n![双栏对照阅读笔记与语音转写，支持关键词高亮与内联编辑](https://raw.githubusercontent.com/oceanlby/pku-learner/v0.8.0/screenshots/teaching-split-080.webp)\n\n### 整门课 AI 复习问答 + 课程页全面升级\n\n- **AI 课程复习问答**：在课程页点击「AI 课程复习」，即可跨整门课的笔记、转写与课件提问；内置「核心概念与公式汇总」「易混淆知识点对比」「出 5 道考前自测题」快捷模板，答案引用可直接跳回对应页码或段落。\n- **课程页与侧边栏聚焦**：侧边栏默认把「教学网」放在顶部主区，收起非核心入口并隐藏未启用同步时的「未连接」误导提示；新增 14 天内考试/作业截止倒计时条（支持一键加入日历）、任务与未读公告角标、课件按原目录折叠分组、行内直达已有笔记/转写，以及 **PPTX 课件直接生成笔记**。\n\n<details>\n<summary>查看课程资料库与整门课复习问答界面</summary>\n\n![课程资料库、14 天截止提醒与目录分组课件](https://raw.githubusercontent.com/oceanlby/pku-learner/v0.8.0/screenshots/teaching-library-080.webp)\n\n![整门课 AI 复习问答面板与快捷复习模板](https://raw.githubusercontent.com/oceanlby/pku-learner/v0.8.0/screenshots/teaching-review-080.webp)\n\n</details>\n\n### 重点修复\n\n- **修复硅基流动语音转写 `400 / 20015` 误报**：将探活样本从纯零静音 WAV 改为有效短音频，并对参数误报做密钥与站点复核；同时在「设置 → 教学网」直接显示 DeepSeek 与硅基流动就绪状态。\n- 兼容北大暑期学期识别；修复回放笔记任务重试时画面识别模式默认误切为精细模式的问题。\n\n### 安装与费用\n\n| 系统 | 首次安装 |\n| --- | --- |\n| Windows x64 | 下载文件名含 `Setup` 的 EXE |\n| macOS | Apple 芯片选 `mac-arm64.dmg`，Intel 选 `mac-x64.dmg` |\n| Linux x64 | 下载 `AppImage` |\n\n已有 0.7.x 的用户可在应用内检查更新。macOS 的 ZIP 供应用内更新使用。手动校验可使用附件 `SHA256SUMS.txt`。\n\n软件永久免费。同步、下载、检索和本地阅读编辑都可直接使用。可选的 AI 转写、笔记整理和复习问答使用你自己的 API Key，费用按服务商规则计算。\n",
-  "html_url": "https://github.com/oceanlby/pku-learner/releases/tag/v0.8.0",
+  "tag_name": "v0.8.1",
+  "body": "**PKU Learner 永久免费。** 0.8.1 基于北大教学网多门真实课程的全量实测反馈，补齐了多栏目课件扫描、全格式课程资料下载与 DOCX 笔记生成、课程说明与外链卡片、作业提交状态与个人成绩查看，并修复了大文件下载超时中断的问题。\n\n[选择适合你电脑的安装包](https://oceanlby.github.io/pku-learner/#download) · [阅读使用说明](https://github.com/oceanlby/pku-learner/blob/v0.8.1/README.md)\n\n### 真实北大教学网全面适配\n\n- **多栏目全量扫描，不再漏下教学大纲与参考资料**：同步时在主栏目（`教学内容` / `课程讲义` / `课件`）之外，自动补充扫描 `参考资料`、`教学大纲`、`课程大纲`、`习题课`、`实验资料`、`阅读材料`、`补充资料`，并按栏目名自动归入对应子文件夹。\n- **全格式课程资料支持 + DOCX 直接生成笔记**：完整补齐 `.docx`、`.xlsx`、`.zip`、`.rar`、`.7z`、`.html` 等常见课程资料的 MIME 后缀识别，彻底消除教学网代码压缩包、Word 教学大纲与交互实验网页被误标为「暂不支持」的问题；新增纯标准库 `.docx` 文本提取，支持对 Word 讲义/大纲直接生成笔记与全文检索。\n- **课程说明与外链不再遗漏**：同步无附件的纯文本与外链条目（如参考大纲、自学与考试范围说明、在线演示文档与软件下载链接），在「课件」页以折叠卡片展示并支持一键打开外链，同时纳入跨课程全文检索与「AI 课程复习问答」。\n- **作业提交状态追踪 + 个人成绩查看**：自动同步「个人成绩」与作业提交历史，在「作业附件」页展示本课成绩与提交记录，在「公告与作业」与 14 天截止提醒条中自动标注 `已提交` 与具体得分，不再对已提交作业反复催促。\n- **大文件下载稳定性修复**：将教学网大附件下载流超时从 90 秒扩展至 10 分钟，解决大型代码示例压缩包或高分辨率课件下载中途 `terminated` 的问题。\n\n### 安装与费用\n\n| 系统 | 首次安装 |\n| --- | --- |\n| Windows x64 | 下载文件名含 `Setup` 的 EXE |\n| macOS | Apple 芯片选 `mac-arm64.dmg`，Intel 选 `mac-x64.dmg` |\n| Linux x64 | 下载 `AppImage` |\n\n已有 0.8.0 / 0.7.x 的用户可在应用内检查更新。手动校验可使用附件 `SHA256SUMS.txt`。软件永久免费。\n",
+  "html_url": "https://github.com/oceanlby/pku-learner/releases/tag/v0.8.1",
   "assets": [
     {
       "name": "SHA256SUMS.txt",
       "size": 596,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.0/SHA256SUMS.txt"
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.1/SHA256SUMS.txt"
     },
     {
-      "name": "pku-learner-0.8.0-linux-x86_64.AppImage",
-      "size": 408152429,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.0/pku-learner-0.8.0-linux-x86_64.AppImage"
+      "name": "pku-learner-0.8.1-linux-x86_64.AppImage",
+      "size": 408156593,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.1/pku-learner-0.8.1-linux-x86_64.AppImage"
     },
     {
-      "name": "pku-learner-0.8.0-mac-arm64.dmg",
-      "size": 316833032,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.0/pku-learner-0.8.0-mac-arm64.dmg"
+      "name": "pku-learner-0.8.1-mac-arm64.dmg",
+      "size": 316834492,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.1/pku-learner-0.8.1-mac-arm64.dmg"
     },
     {
-      "name": "pku-learner-0.8.0-mac-arm64.zip",
-      "size": 317716286,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.0/pku-learner-0.8.0-mac-arm64.zip"
+      "name": "pku-learner-0.8.1-mac-arm64.zip",
+      "size": 317719354,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.1/pku-learner-0.8.1-mac-arm64.zip"
     },
     {
-      "name": "pku-learner-0.8.0-mac-x64.dmg",
-      "size": 320932199,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.0/pku-learner-0.8.0-mac-x64.dmg"
+      "name": "pku-learner-0.8.1-mac-x64.dmg",
+      "size": 320925728,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.1/pku-learner-0.8.1-mac-x64.dmg"
     },
     {
-      "name": "pku-learner-0.8.0-mac-x64.zip",
-      "size": 322876689,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.0/pku-learner-0.8.0-mac-x64.zip"
+      "name": "pku-learner-0.8.1-mac-x64.zip",
+      "size": 322879757,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.1/pku-learner-0.8.1-mac-x64.zip"
     },
     {
-      "name": "pku-learner-Setup-0.8.0-win-x64.exe",
-      "size": 259793096,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.0/pku-learner-Setup-0.8.0-win-x64.exe"
+      "name": "pku-learner-Setup-0.8.1-win-x64.exe",
+      "size": 259795666,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.8.1/pku-learner-Setup-0.8.1-win-x64.exe"
     }
   ]
 }
