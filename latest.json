@@ -1,52 +1,52 @@
 {
-  "tag_name": "v0.9.1",
-  "body": "## PKU Learner 0.9.1 · 真实北大教学网解析强化与移动端收件箱打通\n\n### 北大教学网真实课程适配增强（基于全学期 29 门真实课程实测）\n- **课堂实录标题自动显示节次与授课教师**：解析 Blackboard 实录列表中的节次与教师列（如 `2026-11-27 第3-4节（贺笛）`），告别千篇一律的「课堂实录」；同时 100% 保持既有回放 ID 不变，已有回放笔记与转写无缝保留。\n- **邮件提交型作业截止日期自动识别**：针对部分课程不在 Blackboard 作业页提交、而是在「课程作业」正文中写明 `deadline为10.23` / `截止日期：11月10日` 的情况（如《生成模型基础》），自动解析作业截止日期并纳入「公告与作业」及 14 天倒计时提醒。\n- **中英文教学网栏目扩展覆盖**：新增原生识别 `课程文档`、`课件下载`、`学习资料`、`课程简介` 及常见英文 Blackboard 栏目（`Course Content`、`Lecture Notes`、`Slides`、`Syllabus`、`Homework`、`Announcements`、`My Grades` 等）。\n\n### 移动端（Android / iOS / 鸿蒙）与桌面端体验修复\n- **打通移动端「公告与作业」已读/归档/忽略同步**：同步服务端新增 `POST /api/teaching/mobile/mark-item`，修复手机端切换到「公告与作业」时触发报错横幅的问题，并支持直接在手机上归档或忽略公告与作业。\n- **精简移动端无效按钮**：在手机端课堂实录、笔记和公告详情页隐藏仅电脑端可用的本地打开/转写生成按钮，保留「查看笔记」「查看转写」「导出 PDF」「编辑笔记」等可用操作。\n- **智能切换有内容的课程标签页**：切换到暂无课件但有课堂实录或作业的课程（如《认知推理》）时，自动定位到首个非空标签页，不再看到空白页。\n- **14 天截止提醒支持展开全部**：当 14 天内截止项超过 4 条时提供「显示全部 / 收起」切换，避免遗漏任何作业或考试。\n\n### 验证与说明\n- 通过全量 TypeScript 类型检查、91 项单元与 HTTP 同步/移动端接口 E2E 测试、Electron 桌面端 UI 自动化测试、390×844 手机端 WebView 含收件箱归档全流程 E2E 测试，以及真实北大教学网隔离实测。\n- 全部 6 平台安装包（Windows / macOS arm64 & x64 / Linux / Android APK / iOS IPA）均附带 `SHA256SUMS.txt`。\n",
-  "html_url": "https://github.com/oceanlby/pku-learner/releases/tag/v0.9.1",
+  "tag_name": "v0.10.0",
+  "body": "## PKU Learner 0.10.0 · 手机离线缓存复习、成绩与进度总览 & 整课笔记导出\n\n### 移动端离线复习能力（Android / iOS / 鸿蒙）\n- **手机端离线缓存与断网降级浏览**：电脑端在线时自动缓存课程列表、成绩、14 天截止与阅读过的 Markdown 笔记至手机本地 IndexedDB，并支持在顶部一键点击「离线缓存笔记」批量预缓存本学期全部笔记。\n- **电脑休眠或通勤无网时照常复习**：无法连接电脑同步服务时自动切换为「离线缓存模式」，依然可以浏览课程、成绩与大纲、检索并阅读所有已缓存的 Markdown 笔记与公式。\n\n### 学习工作台与考前复习效率提升\n- **新增「成绩与进度」学期总览页**：汇总本学期全部课程的已出分成绩与均分估算、作业提交/待交情况、课件下载进度与笔记覆盖率，点击任意课程即可直达对应标签页（桌面端与移动端通用）。\n- **整课复习笔记一键汇总导出（`.md`）**：课程工具栏新增「导出整课笔记」，自动整合本门课的全部笔记与大纲说明为单一 Markdown 文件，方便考前打印或导入 Obsidian / Notion。\n- **课堂实录智能匹配课件**：自动按日期与讲次匹配已下载的 PDF 讲义，并在实录列表提示「匹配课件」，支持一键「搭配匹配课件生成」笔记。\n- **笔记阅读器 `Ctrl/Cmd+F` 快捷搜索**：在 Markdown 笔记预览时按下 `Ctrl/Cmd+F` 直接聚焦正文搜索框。\n\n### 验证与说明\n- 通过全量 TypeScript 类型检查、单元测试与服务端同步测试、Electron 桌面端 UI 自动化测试，以及「先在线缓存 → 强制关闭电脑服务 → 离线检索并阅读笔记」的真断网移动端 E2E 测试。\n- 全部 6 平台安装包（Windows / macOS arm64 & x64 / Linux / Android APK / iOS IPA）均附带 `SHA256SUMS.txt`。\n",
+  "html_url": "https://github.com/oceanlby/pku-learner/releases/tag/v0.10.0",
   "assets": [
     {
       "name": "SHA256SUMS.txt",
-      "size": 793,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.9.1/SHA256SUMS.txt"
+      "size": 801,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.10.0/SHA256SUMS.txt"
     },
     {
-      "name": "pku-learner-0.9.1-android.apk",
-      "size": 17646146,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.9.1/pku-learner-0.9.1-android.apk"
+      "name": "pku-learner-0.10.0-android.apk",
+      "size": 17650322,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.10.0/pku-learner-0.10.0-android.apk"
     },
     {
-      "name": "pku-learner-0.9.1-ios-unsigned.ipa",
-      "size": 16064008,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.9.1/pku-learner-0.9.1-ios-unsigned.ipa"
+      "name": "pku-learner-0.10.0-ios-unsigned.ipa",
+      "size": 16067577,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.10.0/pku-learner-0.10.0-ios-unsigned.ipa"
     },
     {
-      "name": "pku-learner-0.9.1-linux-x86_64.AppImage",
-      "size": 408164645,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.9.1/pku-learner-0.9.1-linux-x86_64.AppImage"
+      "name": "pku-learner-0.10.0-linux-x86_64.AppImage",
+      "size": 408164840,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.10.0/pku-learner-0.10.0-linux-x86_64.AppImage"
     },
     {
-      "name": "pku-learner-0.9.1-mac-arm64.dmg",
-      "size": 316819703,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.9.1/pku-learner-0.9.1-mac-arm64.dmg"
+      "name": "pku-learner-0.10.0-mac-arm64.dmg",
+      "size": 316833500,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.10.0/pku-learner-0.10.0-mac-arm64.dmg"
     },
     {
-      "name": "pku-learner-0.9.1-mac-arm64.zip",
-      "size": 317727269,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.9.1/pku-learner-0.9.1-mac-arm64.zip"
+      "name": "pku-learner-0.10.0-mac-arm64.zip",
+      "size": 317730865,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.10.0/pku-learner-0.10.0-mac-arm64.zip"
     },
     {
-      "name": "pku-learner-0.9.1-mac-x64.dmg",
-      "size": 320935195,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.9.1/pku-learner-0.9.1-mac-x64.dmg"
+      "name": "pku-learner-0.10.0-mac-x64.dmg",
+      "size": 320961264,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.10.0/pku-learner-0.10.0-mac-x64.dmg"
     },
     {
-      "name": "pku-learner-0.9.1-mac-x64.zip",
-      "size": 322887672,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.9.1/pku-learner-0.9.1-mac-x64.zip"
+      "name": "pku-learner-0.10.0-mac-x64.zip",
+      "size": 322891268,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.10.0/pku-learner-0.10.0-mac-x64.zip"
     },
     {
-      "name": "pku-learner-Setup-0.9.1-win-x64.exe",
-      "size": 259802134,
-      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.9.1/pku-learner-Setup-0.9.1-win-x64.exe"
+      "name": "pku-learner-Setup-0.10.0-win-x64.exe",
+      "size": 259804830,
+      "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v0.10.0/pku-learner-Setup-0.10.0-win-x64.exe"
     }
   ]
 }
