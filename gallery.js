@@ -1,27 +1,31 @@
 const views = {
+  hero: {
+    alt: 'PKU Learner 桌面端与手机端界面预览',
+    detail: '电脑端同步教学网资料库，手机端（Android / iOS / 鸿蒙）局域网配对后随时查看并支持离线缓存。',
+  },
   library: {
-    alt: 'PKU Learner 0.8.0 教学网界面：14 天截止提醒、目录分组课件与 PPTX 笔记支持',
-    detail: '置顶常用课程，课件按目录折叠分组、支持 PPTX 生成笔记，14 天内考试与作业一键加入日历。',
+    alt: 'PKU Learner 课程资料库、目录分组与 14 天截止提醒',
+    detail: '按学期管理课程与原目录结构，14 天内考试与作业支持一键加入日历或导出 .ics。',
   },
   search: {
-    alt: '跨课程全文检索结果，展示笔记、语音转写与已提取课件的正文片段命中',
-    detail: '输入知识点关键词，跨课程检索笔记、语音转写与课件正文，点击「定位查看」直达页码或段落并高亮。',
+    alt: '跨课程全文搜索结果，命中笔记、转写与已提取课件',
+    detail: '一个关键词同时搜索本学期笔记、语音转写与已提取 PDF 课件正文，点击直达对应位置。',
   },
-  reader: {
-    alt: '双栏对照阅读器：左侧 Markdown 笔记高亮匹配，右侧对照语音转写或课件',
-    detail: 'PDF 讲义、课堂笔记与语音转写可左右双栏对照，支持应用内直接编辑保存 Markdown 与冲突草稿一键合并。',
+  split: {
+    alt: '双栏对照阅读器：左侧 Markdown 公式笔记，右侧课堂语音转写',
+    detail: '讲义、笔记与带时间段的课堂转写可左右对照阅读，支持应用内直接编辑和导出 PDF。',
   },
-  review: {
-    alt: '整门课 AI 复习问答面板，内置公式汇总、易错点对比与考前自测模板',
-    detail: '围绕整门课多份资料发起 AI 复习问答，内置公式汇总与考前自测模板，答案引用可一键跳回原文。',
+  flashcards: {
+    alt: '课程笔记自动生成的本地闪卡自测界面',
+    detail: '无需 AI 费用，直接按课程笔记章节生成交互式闪卡，支持 LaTeX 公式与掌握度记录。',
   },
-  mobile: {
-    alt: 'PKU Learner 0.9.0 手机端教学网界面：连接电脑资料库查看课程、14 天截止、全文搜索与笔记编辑',
-    detail: '支持 Android APK、iOS IPA 与鸿蒙 PWA，配对电脑后即可在手机上浏览课件、PDF、成绩与笔记。',
+  overview: {
+    alt: '本学期成绩与学习进度总览页',
+    detail: '一页查看本学期所有课程的已出分成绩、作业提交状态、课件下载与笔记覆盖率。',
   },
 };
 
-const links = document.querySelectorAll('.shot-switch a');
+const links = document.querySelectorAll('.showcase-tabs a');
 const image = document.getElementById('product-shot');
 const full = document.getElementById('shot-full');
 const original = document.getElementById('shot-original');
@@ -34,13 +38,25 @@ for (const link of links) {
     if (!view) return;
     event.preventDefault();
     for (const item of links) {
-      item.classList.toggle('active', item === link);
-      if (item === link) item.setAttribute('aria-current', 'true');
+      const on = item === link;
+      item.classList.toggle('active', on);
+      if (on) item.setAttribute('aria-current', 'true');
       else item.removeAttribute('aria-current');
     }
-    image.src = link.href;
-    image.alt = view.alt;
-    original.href = full.href = link.href;
+    image.classList.add('is-swapping');
+    const nextSrc = link.getAttribute('href');
+    const pre = new Image();
+    pre.onload = () => {
+      image.src = nextSrc;
+      image.alt = view.alt;
+      image.classList.remove('is-swapping');
+    };
+    pre.onerror = () => {
+      image.src = nextSrc;
+      image.classList.remove('is-swapping');
+    };
+    pre.src = nextSrc;
+    original.href = full.href = nextSrc;
     full.setAttribute('aria-label', `查看${link.textContent}原图`);
     description.textContent = view.detail;
   });
