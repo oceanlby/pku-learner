@@ -9,13 +9,11 @@ jobs:
   native-gui:
     name: GUI ${{ matrix.kind }} on ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-15, cpu: arm64, arch: arm64, kind: original, digest: c45759a2731d4232f2dfe38fd0867245477c60c761eeef14bcc13d286f5abaf1 }
-          - { runner: macos-15-intel, cpu: x86_64, arch: x64, kind: original, digest: cd16fb024e5663502c0bb232c766251119ad90f6e574b2f8d3e5762f3be9d092 }
           - { runner: macos-15, cpu: arm64, arch: arm64, kind: candidate, digest: f93efa6dcfbf3d730b0106798240fda71c8667452e766af064c852d03b684356 }
           - { runner: macos-15-intel, cpu: x86_64, arch: x64, kind: candidate, digest: 99c68de74b4f2b55cffe19cf1fe038fdc3781dc34b2ec82bc81316b8bdea5ad9 }
     steps:

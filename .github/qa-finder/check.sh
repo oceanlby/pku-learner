@@ -158,6 +158,7 @@ wait_state() {
     if grep -q 'auth=true' "$RUNNER_TEMP/ui-state.txt"; then break; fi
     if [[ "$scope" == launch ]] && grep -q 'blocker=true' "$RUNNER_TEMP/ui-state.txt"; then break;fi
     if [[ "$scope" == settings ]] && grep -q 'exception=true' "$RUNNER_TEMP/ui-state.txt"; then break;fi
+    if [[ "$scope" == confirm ]] && grep -q 'confirmation=true' "$RUNNER_TEMP/ui-state.txt"; then break;fi
     sleep "$delay"
   done
 }
@@ -174,8 +175,14 @@ if ! grep -qE 'GUI_STATE ready=true|auth=true' "$RUNNER_TEMP/ui-state.txt"; then
     gui exception | tee "$RUNNER_TEMP/exception-action.txt"
     if grep -q 'role=exception rc=0' "$RUNNER_TEMP/exception-action.txt"; then
       sleep 3
-      export QA_STAGE=confirmation; gui inspect | tee "$RUNNER_TEMP/confirmation.txt"
-      if ! grep -q 'auth=true' "$RUNNER_TEMP/confirmation.txt"; then gui confirm;fi
+      export QA_STAGE=confirmation; wait_state 30 7 confirm
+      if grep -q 'confirmation=true' "$RUNNER_TEMP/ui-state.txt" && ! grep -q 'auth=true' "$RUNNER_TEMP/ui-state.txt"; then
+        gui confirm | tee "$RUNNER_TEMP/confirmed.txt"
+        if grep -q 'role=confirm rc=0' "$RUNNER_TEMP/confirmed.txt"; then
+          sleep 4
+          export QA_STAGE=after-confirmation; wait_state 28 6 final
+        fi
+      fi
     fi
     sleep 5
   fi

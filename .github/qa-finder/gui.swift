@@ -14,7 +14,7 @@ let trusted=AXIsProcessTrusted()
 print("AX trusted=\(trusted) ScreenCapture granted=\(CGPreflightScreenCaptureAccess())")
 if action=="capabilities" {exit(0)}
 let quartz=CGWindowListCopyWindowInfo([.optionOnScreenOnly,.excludeDesktopElements],kCGNullWindowID) as? [[String:Any]] ?? []
-var appReady=false,blockedUI=false,pending=false,auth=false,exceptionUI=false
+var appReady=false,blockedUI=false,pending=false,auth=false,exceptionUI=false,confirmUI=false
 let keywords=["damaged","not opened","could not verify","cannot verify","can’t be opened","cannot be opened","will damage","cannot check","unidentified developer","unable to verify","was blocked","blocked to protect","was prevented","was not opened","is corrupted"]
 for app in NSWorkspace.shared.runningApplications {
     let id=app.bundleIdentifier ?? "",name=app.localizedName ?? "",pid=app.processIdentifier
@@ -26,12 +26,15 @@ for app in NSWorkspace.shared.runningApplications {
     let agent=lid.contains("coreservices.uiagent") || lid.contains("xprotect") || lid.contains("usernotificationcenter") || lid.contains("syspolicy")
     guard target || settings || finder || agent || isAuth else {continue}
     let visible=quartz.filter{($0[kCGWindowOwnerPID as String] as? Int)==Int(pid) && ($0[kCGWindowLayer as String] as? Int)==0}
+    let owned=quartz.filter{($0[kCGWindowOwnerPID as String] as? Int)==Int(pid) && (($0[kCGWindowBounds as String] as? [String:Any])?["Width"] as? Double ?? 0)>50}
+    if isAuth && !owned.isEmpty {print("AUTH_WINDOW_ONSCREEN owner=\(name) count=\(owned.count)")}
     if !visible.isEmpty || target || settings {print("Application: \(name) \(id) PID=\(pid) onscreen-normal-windows=\(visible.count)")}
     if target {print("PKU bundle path=\(app.bundleURL?.path ?? "?"), finishedLaunching=\(app.isFinishedLaunching)")}
     guard trusted else {continue}
     let root=AXUIElementCreateApplication(pid);AXUIElementSetMessagingTimeout(root,1)
     var windows=(attr(root,"AXWindows") as? [AXUIElement]) ?? []
     if windows.isEmpty, let focus=attr(root,"AXFocusedWindow"),CFGetTypeID(focus)==AXUIElementGetTypeID(){windows=[unsafeBitCast(focus,to:AXUIElement.self)]}
+    if isAuth && !owned.isEmpty && windows.isEmpty {auth=true;print("AUTH_UI protected on-screen authorization UI; field details unavailable");continue}
     for (index,win) in windows.enumerated() {
         var queue=[(win,0,false)],i=0,seen=Set<AXUIElement>()
         var texts=[String](), buttons=[(AXUIElement,String,Bool)](), secure=false, controls=0, hasWeb=false
@@ -85,6 +88,11 @@ for app in NSWorkspace.shared.runningApplications {
             if action=="inspect",visible.count==1,let n=visible[0][kCGWindowNumber as String] as? Int{snapshot(n,"gatekeeper")}
         }
         if settings && specificBlock && filtered.contains(where:{$0.hasPrefix("Open Anyway")}) {exceptionUI=true}
+        let newConfirm=mentioned && (agent || settings) && buttons.contains{ ($0.1=="Open" || $0.1.hasPrefix("Open Anyway")) && ($0.2 || agent) }
+        if newConfirm {
+            confirmUI=true
+            if agent && action=="inspect" && visible.count==1,let n=visible[0][kCGWindowNumber as String] as? Int{snapshot(n,"confirmation")}
+        }
         if action=="inspect" || action=="interact" {continue}
         var allowed=[String]()
         if action=="dismiss" && block && (agent || finder) {allowed=["Done","OK","Cancel"]}
@@ -100,4 +108,4 @@ for app in NSWorkspace.shared.runningApplications {
         }
     }
 }
-print("GUI_STATE ready=\(appReady) blocker=\(blockedUI) verifying=\(pending) auth=\(auth) exception=\(exceptionUI)")
+print("GUI_STATE ready=\(appReady) blocker=\(blockedUI) verifying=\(pending) auth=\(auth) exception=\(exceptionUI) confirmation=\(confirmUI)")
