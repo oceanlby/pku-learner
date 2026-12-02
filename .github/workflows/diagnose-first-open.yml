@@ -9,7 +9,7 @@ jobs:
   native-gui:
     name: GUI ${{ matrix.kind }} on ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 11
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

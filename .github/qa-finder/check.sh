@@ -53,8 +53,8 @@ Path(os.environ['PORT_FILE']).write_text(str(server.server_port))
 server.serve_forever()
 PY
   http_pid=$!
-  for attempt in {1..6}; do [[ ! -s "$RUNNER_TEMP/browser-port" ]] || break; sleep 1; done
-  url="http://127.0.0.1:$(cat "$RUNNER_TEMP/browser-port")/$file"
+  for attempt in {1..40}; do [[ ! -s "$RUNNER_TEMP/browser-port" ]] || break; sleep 1; done
+  if [[ -s "$RUNNER_TEMP/browser-port" ]]; then url="http://127.0.0.1:$(cat "$RUNNER_TEMP/browser-port")/$file"; else url=""; mark "Loopback HTTP startup timeout, retaining exact QA file"; fi
 fi
 BROWSER_PROFILE="$RUNNER_TEMP/browser-profile/Default/Preferences" BROWSER_DOWNLOADS="$RUNNER_TEMP/browser-downloads" python3 - <<'PY'
 import json,os
@@ -63,7 +63,7 @@ Path(os.environ['BROWSER_PROFILE']).write_text(json.dumps({'download':{'default_
 PY
 mark "Start normal Chrome in background with a disposable profile"
 browser='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-if [[ -x "$browser" ]] && [[ ! -e "$RUNNER_TEMP/browser-downloads/$file" ]]; then
+if [[ -n "$url" ]] && [[ -x "$browser" ]] && [[ ! -e "$RUNNER_TEMP/browser-downloads/$file" ]]; then
   "$browser" --user-data-dir="$RUNNER_TEMP/browser-profile" --no-first-run --no-default-browser-check "$url" >/dev/null 2>&1 </dev/null &
   for attempt in {1..26}; do
     if [[ -s "$RUNNER_TEMP/browser-downloads/$file" ]] && [[ -n "$(qread "$RUNNER_TEMP/browser-downloads/$file")" ]]; then break; fi
@@ -116,9 +116,9 @@ fi
 source="$volume/PKU Learner.app"; dest='/Applications/PKU Learner.app'
 test -d "$source" && test ! -e "$dest"
 mark 'Copy mounted PKU Learner into Applications via Finder'
-if limit 24 osascript - "$source" <<'APPLE'
+if limit 55 osascript - "$source" <<'APPLE'
 on run argv
-  with timeout of 20 seconds
+  with timeout of 50 seconds
     tell application "Finder" to duplicate (POSIX file (item 1 of argv) as alias) to (path to applications folder)
   end timeout
 end run
@@ -130,6 +130,14 @@ elif [[ ! -e "$dest" ]] && [[ -w /Applications ]]; then
   limit 45 ditto "$source" "$dest"
 fi
 test -d "$dest"
+mark 'Wait for Finder complete; verify source and installed file bytes'
+identical=false
+for attempt in {1..8}; do
+  if limit 45 /usr/bin/rsync -rclni "$source/" "$dest/" > "$RUNNER_TEMP/differences" && [[ ! -s "$RUNNER_TEMP/differences" ]]; then identical=true;break;fi
+  sleep 3
+done
+if [[ "$identical" != true ]]; then echo "Finder copy not verified yet";exit 1;fi
+echo 'Finder copy content verified against the exact mounted image'
 if [[ -z "$(qread "$dest")" ]]; then
   xattr -w com.apple.quarantine "$q" "$dest"
   echo 'Installed app did not inherit quarantine; applied same quarantine as its download'
@@ -141,19 +149,39 @@ policy() { local rc=0; limit 15 spctl --assess --type execute --verbose=4 "$dest
 identity; mark 'Gatekeeper assessment before any exception'; policy
 mark 'Launch the Applications copy via LaunchServices (Finder opening path)'
 limit 12 /usr/bin/open "$dest" > "$RUNNER_TEMP/first-open.txt" 2>&1 &
-sleep 6
-export QA_STAGE=first-open; gui inspect
-if ! pgrep -x 'PKU Learner' >/dev/null; then
+wait_state() {
+  local attempts="$1" delay="$2" scope="$3"
+  local n
+  for ((n=1;n<=attempts;n++)); do
+    gui inspect | tee "$RUNNER_TEMP/ui-state.txt"
+    if grep -q 'GUI_STATE ready=true' "$RUNNER_TEMP/ui-state.txt"; then break; fi
+    if grep -q 'auth=true' "$RUNNER_TEMP/ui-state.txt"; then break; fi
+    if [[ "$scope" == launch ]] && grep -q 'blocker=true' "$RUNNER_TEMP/ui-state.txt"; then break;fi
+    if [[ "$scope" == settings ]] && grep -q 'exception=true' "$RUNNER_TEMP/ui-state.txt"; then break;fi
+    sleep "$delay"
+  done
+}
+sleep 4
+export QA_STAGE=first-open
+wait_state 32 7 launch
+if ! grep -qE 'GUI_STATE ready=true|auth=true' "$RUNNER_TEMP/ui-state.txt"; then
   export QA_STAGE=dismiss; gui dismiss
   mark 'Open System Settings > Privacy & Security'
   limit 10 /usr/bin/open 'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension' >/dev/null 2>&1 &
-  sleep 5
-  export QA_STAGE=privacy-security; gui inspect; gui exception
-  sleep 3
-  export QA_STAGE=confirmation; gui inspect; gui confirm
-  sleep 7
-else echo 'Target app has a process on the initial attempt'; fi
-export QA_STAGE=final; gui inspect
+  sleep 4
+  export QA_STAGE=privacy-security; wait_state 6 3 settings
+  if ! grep -q 'auth=true' "$RUNNER_TEMP/ui-state.txt"; then
+    gui exception | tee "$RUNNER_TEMP/exception-action.txt"
+    if grep -q 'role=exception rc=0' "$RUNNER_TEMP/exception-action.txt"; then
+      sleep 3
+      export QA_STAGE=confirmation; gui inspect | tee "$RUNNER_TEMP/confirmation.txt"
+      if ! grep -q 'auth=true' "$RUNNER_TEMP/confirmation.txt"; then gui confirm;fi
+    fi
+    sleep 5
+  fi
+fi
+export QA_STAGE=final; gui inspect | tee "$RUNNER_TEMP/final.txt"
+if grep -q 'GUI_STATE ready=true' "$RUNNER_TEMP/final.txt"; then gui interact;fi
 identity; mark 'Gatekeeper assessment after UI'; policy
 echo "App final quarantine flags/agent: $(qread "$dest" | cut -d';' -f1,3)"
 if pgrep -x 'PKU Learner' >/dev/null; then echo 'PKU Learner main process is running'; else echo 'No PKU Learner main process'; fi

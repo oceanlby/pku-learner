@@ -3,80 +3,101 @@ import ApplicationServices
 import CoreGraphics
 import Foundation
 
-func attr(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
-    var out: CFTypeRef?
-    guard AXUIElementCopyAttributeValue(element, name as CFString, &out) == .success else { return nil }
-    return out
+func attr(_ e:AXUIElement,_ k:String)->CFTypeRef? {var v:CFTypeRef?;return AXUIElementCopyAttributeValue(e,k as CFString,&v) == .success ? v:nil}
+func str(_ e:AXUIElement,_ k:String)->String {(attr(e,k) as? String) ?? ""}
+func snapshot(_ number:Int,_ suffix:String) {
+    guard CGPreflightScreenCaptureAccess(), let dir=ProcessInfo.processInfo.environment["QA_SCREENSHOTS"],let stage=ProcessInfo.processInfo.environment["QA_STAGE"] else{return}
+    let p=Process();p.executableURL=URL(fileURLWithPath:"/usr/sbin/screencapture");p.arguments=["-x","-l",String(number),dir+"/"+stage+"-"+suffix+".png"];try? p.run();p.waitUntilExit()
 }
-func label(_ element: AXUIElement, _ name: String) -> String {
-    (attr(element, name) as? String) ?? ""
-}
-let action = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "inspect"
-let trusted = AXIsProcessTrusted()
-let screen = CGPreflightScreenCaptureAccess()
-print("AX trusted=\(trusted) ScreenCapture granted=\(screen)")
-if action == "capabilities" { exit(0) }
-let apps = NSWorkspace.shared.runningApplications
-let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly,.excludeDesktopElements], kCGNullWindowID) as? [[String:Any]] ?? []
-let matchNames = ["Finder","System Settings","System Preferences","CoreServicesUIAgent","SecurityAgent","SecurityAgentHelper","Security UI Service","UserNotificationCenter","PKU Learner","XProtect","LocalAuthenticationRemoteService","universalAccessAuthWarn"]
-func related(_ name:String) -> Bool { matchNames.contains{name.localizedCaseInsensitiveContains($0)} }
-print("Visible window count=\(windows.count)")
-for w in windows {
-    let name = w[kCGWindowOwnerName as String] as? String ?? ""
-    if related(name) {
-        let title = w[kCGWindowName as String] as? String ?? "(title unavailable)"
-        let number = w[kCGWindowNumber as String] as? Int ?? -1
-        print("Window: \(name) #\(number)" + (title.localizedCaseInsensitiveContains("PKU Learner") ? " for PKU Learner" : ""))
-        if screen, let dir = ProcessInfo.processInfo.environment["QA_SCREENSHOTS"],
-           let stage = ProcessInfo.processInfo.environment["QA_STAGE"], number > 0,
-           (name == "PKU Learner" || (name == "CoreServicesUIAgent" && title.localizedCaseInsensitiveContains("PKU Learner"))) {
-            let p=Process();p.executableURL=URL(fileURLWithPath:"/usr/sbin/screencapture")
-            p.arguments=["-x","-l","\(number)",dir + "/" + stage + "-\(number).png"]
-            try? p.run();p.waitUntilExit()
+let action=CommandLine.arguments.dropFirst().first ?? "inspect"
+let trusted=AXIsProcessTrusted()
+print("AX trusted=\(trusted) ScreenCapture granted=\(CGPreflightScreenCaptureAccess())")
+if action=="capabilities" {exit(0)}
+let quartz=CGWindowListCopyWindowInfo([.optionOnScreenOnly,.excludeDesktopElements],kCGNullWindowID) as? [[String:Any]] ?? []
+var appReady=false,blockedUI=false,pending=false,auth=false,exceptionUI=false
+let keywords=["damaged","not opened","could not verify","cannot verify","can’t be opened","cannot be opened","will damage","cannot check","unidentified developer","unable to verify","was blocked","blocked to protect","was prevented","was not opened","is corrupted"]
+for app in NSWorkspace.shared.runningApplications {
+    let id=app.bundleIdentifier ?? "",name=app.localizedName ?? "",pid=app.processIdentifier
+    let lid=id.lowercased()
+    let target=id=="app.byocean.desktop" && app.bundleURL?.standardizedFileURL.path=="/Applications/PKU Learner.app"
+    let settings=id=="com.apple.systempreferences"
+    let finder=id=="com.apple.finder"
+    let isAuth=lid.contains("securityagent") || lid.contains("localauthentication") || lid.contains("authorizationhost")
+    let agent=lid.contains("coreservices.uiagent") || lid.contains("xprotect") || lid.contains("usernotificationcenter") || lid.contains("syspolicy")
+    guard target || settings || finder || agent || isAuth else {continue}
+    let visible=quartz.filter{($0[kCGWindowOwnerPID as String] as? Int)==Int(pid) && ($0[kCGWindowLayer as String] as? Int)==0}
+    if !visible.isEmpty || target || settings {print("Application: \(name) \(id) PID=\(pid) onscreen-normal-windows=\(visible.count)")}
+    if target {print("PKU bundle path=\(app.bundleURL?.path ?? "?"), finishedLaunching=\(app.isFinishedLaunching)")}
+    guard trusted else {continue}
+    let root=AXUIElementCreateApplication(pid);AXUIElementSetMessagingTimeout(root,1)
+    var windows=(attr(root,"AXWindows") as? [AXUIElement]) ?? []
+    if windows.isEmpty, let focus=attr(root,"AXFocusedWindow"),CFGetTypeID(focus)==AXUIElementGetTypeID(){windows=[unsafeBitCast(focus,to:AXUIElement.self)]}
+    for (index,win) in windows.enumerated() {
+        var queue=[(win,0,false)],i=0,seen=Set<AXUIElement>()
+        var texts=[String](), buttons=[(AXUIElement,String,Bool)](), secure=false, controls=0, hasWeb=false
+        var passwordLabel=false, touchID=false, administratorLabel=false, accountChooser=false
+        while i<queue.count && i<2400 {
+            let (e,d,parentSheet)=queue[i];i+=1
+            if !seen.insert(e).inserted {continue}
+            let role=str(e,"AXRole"),sub=str(e,"AXSubrole")
+            let sheet=parentSheet || role=="AXSheet" || sub=="AXDialog" || sub=="AXSystemDialog" || sub=="AXSystemFloatingWindow" || role=="AXAlert"
+            if sub=="AXSecureTextField" {secure=true}
+            if role=="AXTextField" || role=="AXButton" || role=="AXLink" || role=="AXCheckBox" {controls+=1}
+            if role=="AXWebArea" {hasWeb=true}
+            let words=[str(e,"AXTitle"),str(e,"AXDescription"),str(e,"AXValue")].filter{!$0.isEmpty}
+            if words.contains(where:{$0.localizedCaseInsensitiveContains("password")}) {passwordLabel=true}
+            if words.contains(where:{$0.localizedCaseInsensitiveContains("Touch ID")}) {touchID=true}
+            if words.contains(where:{$0.localizedCaseInsensitiveContains("administrator")}) {administratorLabel=true}
+            if words.contains(where:{$0.localizedCaseInsensitiveContains("other user") || $0.localizedCaseInsensitiveContains("switch user")}) {accountChooser=true}
+            if role=="AXButton" {for w in Set(words){buttons.append((e,w,sheet))}}
+            for w in words where (w.localizedCaseInsensitiveContains("PKU Learner") || keywords.contains(where:{w.localizedCaseInsensitiveContains($0)}) || w.contains("Privacy & Security")) {
+                if texts.count<42 && !texts.contains(w){texts.append(w)}
+            }
+            if d<33 {
+                for k in ["AXChildren","AXSheets"] {if let arr=attr(e,k) as? [AXUIElement] {for child in arr {queue.append((child,d+1,sheet))}}}
+            }
+        }
+        let ext=Set(buttons.map{$0.1})
+        let filtered=ext.filter{["OK","Done","Cancel","Move to Trash","Open","Open Anyway","Open Anyway…","Open Anyway...","Allow"].contains($0)}
+        let mentioned=texts.contains{$0.localizedCaseInsensitiveContains("PKU Learner")}
+        let specificBlock=texts.contains{v in v.localizedCaseInsensitiveContains("PKU Learner") && keywords.contains(where:{v.localizedCaseInsensitiveContains($0)})}
+        let block=mentioned && (specificBlock || texts.contains{v in keywords.contains(where:{v.localizedCaseInsensitiveContains($0)})} || (agent && ext.contains("Move to Trash")))
+        if !texts.isEmpty || !filtered.isEmpty || secure || target || isAuth {
+            print("Window#\(index) \(name) title=\(target ? str(win,"AXTitle").prefix(60).description : "(restricted)") texts=\(texts.map{String($0.prefix(230))}) buttons=\(filtered.sorted()) controls=\(controls) webArea=\(hasWeb) secure=\(secure)")
+        }
+        if secure || (isAuth && !windows.isEmpty) {
+            print("AUTH_UI secureInput=\(secure) passwordLabel=\(passwordLabel) touchID=\(touchID) administratorLabel=\(administratorLabel) otherUserOption=\(accountChooser)")
+            auth=true;continue
+        }
+        if target && app.isFinishedLaunching && !visible.isEmpty && (controls>0 || hasWeb) && !str(win,"AXTitle").isEmpty {
+            appReady=true
+            if action=="inspect",let w=visible.first,let n=w[kCGWindowNumber as String] as? Int{snapshot(n,"target-window")}
+            if action=="interact" {
+                let activated=app.activate(options:[.activateIgnoringOtherApps])
+                let raised=AXUIElementPerformAction(win,kAXRaiseAction as CFString)
+                Thread.sleep(forTimeInterval:0.5)
+                print("TARGET_WINDOW activation=\(activated) AXRaise=\(raised.rawValue) active=\(app.isActive) main=\(String(describing: attr(win,"AXMain"))) controls=\(controls) webArea=\(hasWeb)")
+            }
+        }
+        if agent && texts.contains(where:{$0.localizedCaseInsensitiveContains("verifying") && $0.localizedCaseInsensitiveContains("PKU Learner")}) {pending=true}
+        if (agent || finder) && block {
+            blockedUI=true
+            if action=="inspect",visible.count==1,let n=visible[0][kCGWindowNumber as String] as? Int{snapshot(n,"gatekeeper")}
+        }
+        if settings && specificBlock && filtered.contains(where:{$0.hasPrefix("Open Anyway")}) {exceptionUI=true}
+        if action=="inspect" || action=="interact" {continue}
+        var allowed=[String]()
+        if action=="dismiss" && block && (agent || finder) {allowed=["Done","OK","Cancel"]}
+        if action=="exception" && settings && specificBlock {allowed=["Open Anyway","Open Anyway…","Open Anyway..."]}
+        if action=="confirm" && mentioned && (agent || settings) {allowed=["Open Anyway","Open Anyway…","Open"]}
+        for label in allowed {
+            let matches=buttons.filter{$0.1==label && (action != "confirm" || $0.2 || agent)}
+            let unique=Set(matches.map{$0.0})
+            if unique.count != 1 {continue}
+            let rc=AXUIElementPerformAction(matches[0].0,kAXPressAction as CFString)
+            print("AX_ACTION window=\(index) owner=\(name) label=\(label) role=\(action) rc=\(rc.rawValue)")
+            if rc == .success {exit(0)}
         }
     }
 }
-var inspected=0
-for app in apps {
-    let name=app.localizedName ?? "", id=app.bundleIdentifier ?? "", pid=app.processIdentifier
-    if !related(name) && !(id.localizedCaseInsensitiveContains("coreservices.uiagent") || id.localizedCaseInsensitiveContains("localAuthentication") || id.localizedCaseInsensitiveContains("xprotect")) {continue}
-    print("Application: \(name) \(id) PID=\(pid)")
-    if !trusted {continue}
-    let root=AXUIElementCreateApplication(pid)
-    AXUIElementSetMessagingTimeout(root, 1)
-    var queue=(attr(root,"AXWindows") as? [AXUIElement]) ?? [],index=0, seen=Set<AXUIElement>()
-    var found:[(AXUIElement,String,String)] = []
-    var protected=false, mentionsApp=false
-    while index<queue.count && index<1600 {
-        let e=queue[index];index+=1
-        if !seen.insert(e).inserted { continue }
-        let role=label(e,"AXRole")
-        let subrole=label(e,"AXSubrole")
-        if subrole=="AXSecureTextField" {protected=true}
-        let words=[label(e,"AXTitle"),label(e,"AXDescription"),label(e,"AXValue")].filter{!$0.isEmpty}
-        if words.contains(where:{$0.localizedCaseInsensitiveContains("PKU Learner")}) {mentionsApp=true}
-        let report=words.filter{w in ["Open","Open Anyway","Open Anyway…","Done","Cancel","Move to Trash","Allow","OK"].contains(w) || w.localizedCaseInsensitiveContains("PKU Learner")}
-        if !report.isEmpty {print("  \(role) \(report.joined(separator:" | ").prefix(250))")}
-        if role=="AXButton" {for w in words {found.append((e,w,role))}}
-        if let children=attr(e,"AXChildren") as? [AXUIElement] {queue+=children}
-        if let sheets=attr(e,"AXSheets") as? [AXUIElement] {queue+=sheets}
-    }
-    inspected+=1
-    if action=="inspect" {continue}
-    if protected || name.contains("SecurityAgent") || id.localizedCaseInsensitiveContains("LocalAuthentication") {
-        print("Authentication UI: requires an actual authorized user")
-        continue
-    }
-    guard mentionsApp else { continue }
-    var permitted: [String] = []
-    if action=="dismiss", name=="CoreServicesUIAgent" || name=="Finder" || id.localizedCaseInsensitiveContains("coreservices.uiagent") {permitted=["Done","OK","Cancel"]}
-    if action=="exception", name=="System Settings" || name=="System Preferences" {permitted=["Open Anyway","Open Anyway…","Open Anyway..."]}
-    if action=="confirm", name=="CoreServicesUIAgent" || name=="System Settings" || id.localizedCaseInsensitiveContains("coreservices.uiagent") {permitted=["Open Anyway","Open"]}
-    for wanted in permitted {
-        if let item=found.first(where: {$0.1==wanted}) {
-            print("Invoking visible \(name) button \(wanted) for PKU Learner -> \(AXUIElementPerformAction(item.0,kAXPressAction as CFString).rawValue)")
-            exit(0)
-        }
-    }
-}
-print("Inspected applications via AX=\(inspected)")
+print("GUI_STATE ready=\(appReady) blocker=\(blockedUI) verifying=\(pending) auth=\(auth) exception=\(exceptionUI)")
