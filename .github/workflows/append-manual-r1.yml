@@ -1,0 +1,23 @@
+name: Append verified manual Mac images to v1.1.1
+on:
+  push:
+    branches: ['qa/transfer-manual-r1-46838463388']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: append-manual-mac-v1.1.1-r1
+  cancel-in-progress: false
+jobs:
+  transfer:
+    if: github.repository == 'oceanlby/pku-learner' && github.ref == 'refs/heads/qa/transfer-manual-r1-46838463388'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify originals and append the three missing files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/manual-mac/transfer-r1.py
