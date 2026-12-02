@@ -15,6 +15,7 @@ let action = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "inspe
 let trusted = AXIsProcessTrusted()
 let screen = CGPreflightScreenCaptureAccess()
 print("AX trusted=\(trusted) ScreenCapture granted=\(screen)")
+if action == "capabilities" { exit(0) }
 let apps = NSWorkspace.shared.runningApplications
 let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly,.excludeDesktopElements], kCGNullWindowID) as? [[String:Any]] ?? []
 let matchNames = ["Finder","System Settings","System Preferences","CoreServicesUIAgent","SecurityAgent","SecurityAgentHelper","Security UI Service","UserNotificationCenter","PKU Learner","XProtect","LocalAuthenticationRemoteService","universalAccessAuthWarn"]
@@ -43,7 +44,7 @@ for app in apps {
     if !trusted {continue}
     let root=AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(root, 1)
-    var queue=[root],index=0, seen=Set<AXUIElement>()
+    var queue=(attr(root,"AXWindows") as? [AXUIElement]) ?? [],index=0, seen=Set<AXUIElement>()
     var found:[(AXUIElement,String,String)] = []
     var protected=false, mentionsApp=false
     while index<queue.count && index<1600 {
@@ -59,7 +60,6 @@ for app in apps {
         if role=="AXButton" {for w in words {found.append((e,w,role))}}
         if let children=attr(e,"AXChildren") as? [AXUIElement] {queue+=children}
         if let sheets=attr(e,"AXSheets") as? [AXUIElement] {queue+=sheets}
-        if let windows=attr(e,"AXWindows") as? [AXUIElement] {queue+=windows}
     }
     inspected+=1
     if action=="inspect" {continue}

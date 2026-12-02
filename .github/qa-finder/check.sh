@@ -16,10 +16,10 @@ swiftc .github/qa-finder/gui.swift -o "$RUNNER_TEMP/check-gui" -framework Applic
 osacompile -o "$RUNNER_TEMP/qa.scpt" .github/qa-finder/controls.applescript
 gui() {
   local action="$1"
-  "$RUNNER_TEMP/check-gui" "$action"
+  perl -e 'alarm shift; exec @ARGV' 24 "$RUNNER_TEMP/check-gui" "$action" || echo "Native GUI inspection timeout/status=$?"
   if [[ "$action" == inspect ]]; then
     perl -e 'alarm shift; exec @ARGV' 30 /usr/bin/osascript "$RUNNER_TEMP/qa.scpt" "$action" || echo "System Events permission/timeout code=$?"
-  elif ! "$RUNNER_TEMP/check-gui" inspect | head -1 | grep -q 'AX trusted=true'; then
+  elif ! "$RUNNER_TEMP/check-gui" capabilities | grep -q 'AX trusted=true'; then
     perl -e 'alarm shift; exec @ARGV' 30 /usr/bin/osascript "$RUNNER_TEMP/qa.scpt" "$action" || echo "System Events permission/timeout code=$?"
   fi
 }
@@ -46,6 +46,44 @@ else
   dmg=$(find "$RUNNER_TEMP/candidate" -name '*.dmg' -type f -print | head -1)
   test -s "$dmg"
   echo "Candidate received from previously verified public QA archive"
+  if [[ -d '/Applications/Google Chrome.app' ]]; then
+    CANDIDATE_PATH="$dmg" PORT_FILE="$RUNNER_TEMP/browser-port" python3 -u - <<'PY' &
+import os
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from shutil import copyfileobj
+file=Path(os.environ['CANDIDATE_PATH'])
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path!='/'+file.name:
+            self.send_error(404); return
+        self.send_response(200)
+        self.send_header('Content-Type','application/x-apple-diskimage')
+        self.send_header('Content-Disposition','attachment; filename="'+file.name+'"')
+        self.send_header('Content-Length',str(file.stat().st_size))
+        self.end_headers()
+        with file.open('rb') as src: copyfileobj(src,self.wfile)
+    def log_message(self,*args): pass
+server=HTTPServer(('127.0.0.1',0),Handler)
+Path(os.environ['PORT_FILE']).write_text(str(server.server_port))
+server.serve_forever()
+PY
+    http_pid=$!
+    for attempt in {1..10}; do [[ ! -s "$RUNNER_TEMP/browser-port" ]] || break; sleep 1; done
+    actual_file=$(basename "$dmg")
+    /usr/bin/open -na '/Applications/Google Chrome.app' --args --no-first-run --no-default-browser-check "http://127.0.0.1:$(cat "$RUNNER_TEMP/browser-port")/$actual_file" || true
+    local_copy="$HOME/Downloads/$actual_file"
+    for attempt in {1..22}; do
+      if [[ -s "$local_copy" ]] && xattr -p com.apple.quarantine "$local_copy" >/dev/null 2>&1; then break; fi
+      sleep 2
+    done
+    kill "$http_pid" || true
+    if [[ -s "$local_copy" ]] && xattr -p com.apple.quarantine "$local_copy" >/dev/null 2>&1; then
+      dmg="$local_copy"; echo "Candidate downloaded through Chrome from loopback; native browser quarantine present"
+    else
+      echo "Native browser quarantine unavailable for candidate"
+    fi
+  fi
 fi
 echo "$DIGEST  $dmg" | shasum -a 256 -c -
 read_q() { xattr -p com.apple.quarantine "$1" 2>/dev/null || true; }
@@ -62,7 +100,7 @@ source="$RUNNER_TEMP/qa-dmg/PKU Learner.app"
 dest='/Applications/PKU Learner.app'
 test -d "$source" && test ! -e "$dest"
 duplicate_src="$source"
-if /usr/bin/osascript - "$duplicate_src" <<'APPLE'
+if perl -e 'alarm shift; exec @ARGV' 42 /usr/bin/osascript - "$duplicate_src" <<'APPLE'
 on run argv
   with timeout of 35 seconds
     tell application "Finder" to duplicate (POSIX file (item 1 of argv) as alias) to (path to applications folder)
