@@ -40,11 +40,23 @@
 | 平台 | 安装方式 |
 | --- | --- |
 | **Windows** | 下载 `Setup-*-win-x64.exe` 直接安装 |
-| **macOS** | 已确认 v1.1.1 的 Apple 芯片版和 Intel 版均未通过 macOS 默认安全检查。请等待已签名并完成公证的版本。[Mac 安装说明](https://oceanlby.github.io/pku-learner/#mac-install) |
+| **macOS** | v1.1.1 请按芯片选择文件名带 `manual-r1` 的手动包。该包未经 Apple 公证。[Mac 安装步骤与下载](https://oceanlby.github.io/pku-learner/#mac-install) |
 | **Linux** | 下载 `linux-x86_64.AppImage`（需解锁系统密钥环保存登录状态） |
 | **Android** | 下载 `android.apk` 直接安装，在「设置 → 同步与设备」配对电脑 |
 | **iOS** | 下载 `ios-unsigned.ipa`（用 AltStore / SideStore / Sideloadly 安装），或用 Safari 打开电脑同步地址添加到主屏幕 |
 | **鸿蒙 HarmonyOS** | 华为浏览器打开电脑局域网同步地址 → 菜单「添加到桌面」即可作为全屏应用使用 |
+
+### macOS v1.1.1 手动安装
+
+v1.1.1 的原版 Mac 安装包未通过安全检查。手动包缺少 Apple 认可的开发者签名，未经 Apple 公证。我们在 Apple 芯片和 Intel Mac 上都测试到了本机身份认证界面，授权后的首次启动和退出后重开仍待验证。
+
+1. 在「关于本机」查看芯片。Apple M 系列选 `manual-r1-mac-arm64.dmg`，Intel 选 `manual-r1-mac-x64.dmg`。同时下载独立校验清单 `SHA256SUMS-mac-manual-r1.txt`。[v1.1.1 发布附件](https://github.com/oceanlby/pku-learner/releases/tag/v1.1.1)
+2. 在「终端」输入 `shasum -a 256` 加一个空格，将 DMG 拖入终端后按回车。输出的校验值须与清单中同名文件逐字一致。
+3. 双击 DMG，在访达中把 PKU Learner 拖入「应用程序」，再从「应用程序」里双击打开。
+4. 若系统提示无法验证开发者，请关闭提示，在「系统设置 → 隐私与安全性」找到明确写着 PKU Learner 的「仍要打开」。如果愿意信任此文件，请点按、确认，并按系统提示输入本机管理员密码。
+5. 若成功进入主窗口，按 `⌘Q` 退出，再从「应用程序」双击，确认能正常重开。
+
+如果校验不一致、出现「已损坏」或「将损坏你的电脑」，或设备策略阻止允许该应用，请停止安装该文件。[Apple 对这类提示的说明](https://support.apple.com/zh-cn/102445)
 
 ## 上手步骤
 
@@ -56,5 +68,4 @@
 
 - **软件免费**：无订阅、无内购。仅在主动使用 AI 功能时按你填写的 API Key 由对应服务商计费。
 - **数据在本地**：教学网登录凭据经操作系统安全存储加密保存在本机，不会上传第三方服务器，也不会发送给手机端。
-- **Mac 安装说明**　v1.1.1 的两个 Mac 安装包均缺少 Apple 认可的开发者签名，也未经 Apple 公证。如果提示「已损坏，无法打开」，请取消打开。可用同一版本的 `SHA256SUMS.txt` 检查下载是否完整。即使文件一致，系统仍会检查签名和公证。反馈时请附上安装包文件名和 macOS 版本。[Apple 对这类提示的说明](https://support.apple.com/zh-cn/102445)
 - **Windows 安装说明**　安装包尚无商业代码签名，首次运行时可能出现 SmartScreen 提示。请从官网下载并使用同一版本的 `SHA256SUMS.txt` 核对文件。

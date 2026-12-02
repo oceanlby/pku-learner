@@ -59,7 +59,7 @@ function buildCard(item, isRecommended) {
   icon.innerHTML = item.meta.icon;
   const meta = el('span', 'dl-meta');
   const sizeText = Number.isFinite(item.size) && item.size > 0 ? ` · ${Math.max(1, Math.round(item.size / 1e6))} MB` : '';
-  const description = item.installHelp ? '此版本未通过 Mac 安全检查 · 查看说明' : `${item.meta.sub}${sizeText}`;
+  const description = item.helpLabel || `${item.meta.sub}${sizeText}`;
   meta.append(el('span', 'dl-name', item.meta.label), el('span', 'dl-sub', description));
   card.append(icon, meta);
   if (isRecommended) card.append(el('span', 'dl-badge', '推荐'));
@@ -78,16 +78,40 @@ function buildHarmonyCard() {
 
 async function renderRelease(info) {
   const assets = Array.isArray(info?.assets) ? info.assets.filter(verifiedAsset) : [];
-  const installers = assets
-    .map((a) => ({
-      ...a,
-      meta: assetMeta(a.name),
-      installHelp: /^pku-learner-1\.1\.1-mac-(arm64|x64)\.dmg$/.test(a.name) ? '#mac-install' : null,
-    }))
-    .filter((a) => a.meta)
-    .sort((a, b) => a.meta.order - b.meta.order);
-
   const versionTag = String(info?.tag_name || '').trim();
+  const is111 = versionTag === 'v1.1.1';
+  const installers = assets
+    .filter((a) => !(is111 && /\.dmg$/i.test(a.name)) && !/-1\.1\.1-(?:manual-r1-)?mac-(?:arm64|x64)\.dmg$/i.test(a.name))
+    .map((a) => ({ ...a, meta: assetMeta(a.name) }))
+    .filter((a) => a.meta);
+
+  const manualLinks = document.getElementById('mac-manual-downloads');
+  if (is111) {
+    const file = (name) => assets.find((a) => a.name === name && a.browser_download_url === `${host}/releases/download/v1.1.1/${name}`);
+    const sums = file('SHA256SUMS-mac-manual-r1.txt');
+    const choices = [];
+    for (const arch of ['arm64', 'x64']) {
+      const name = `pku-learner-1.1.1-manual-r1-mac-${arch}.dmg`;
+      const meta = assetMeta(name);
+      const manual = sums && file(name);
+      if (manual) {
+        const choice = el('a', '', `选择手动安装 · ${arch === 'arm64' ? 'Apple 芯片' : 'Intel'} (.dmg)`);
+        choice.href = manual.browser_download_url;
+        choices.push(choice);
+      }
+      installers.push({
+        name, meta, installHelp: manual ? '#mac-install' : '#mac-original',
+        helpLabel: manual ? '未经 Apple 公证 · 查看手动安装步骤' : '原版未通过安全检查 · 查看说明',
+      });
+    }
+    if (choices.length) {
+      const sumLink = el('a', '', '手动包 SHA-256 校验文件');
+      sumLink.href = sums.browser_download_url;
+      manualLinks?.replaceChildren(...choices, sumLink);
+    }
+  }
+  installers.sort((a, b) => a.meta.order - b.meta.order);
+
   const versionPill = document.getElementById('hero-version');
   if (versionPill && versionTag) versionPill.textContent = versionTag;
 
