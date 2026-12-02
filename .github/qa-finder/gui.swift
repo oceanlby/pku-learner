@@ -14,12 +14,13 @@ let trusted=AXIsProcessTrusted()
 print("AX trusted=\(trusted) ScreenCapture granted=\(CGPreflightScreenCaptureAccess())")
 if action=="capabilities" {exit(0)}
 let quartz=CGWindowListCopyWindowInfo([.optionOnScreenOnly,.excludeDesktopElements],kCGNullWindowID) as? [[String:Any]] ?? []
-var appReady=false,blockedUI=false,pending=false,auth=false,exceptionUI=false,confirmUI=false
+var appReady=false,targetPresent=false,blockedUI=false,pending=false,auth=false,exceptionUI=false,confirmUI=false
 let keywords=["damaged","not opened","could not verify","cannot verify","can’t be opened","cannot be opened","will damage","cannot check","unidentified developer","unable to verify","was blocked","blocked to protect","was prevented","was not opened","is corrupted"]
 for app in NSWorkspace.shared.runningApplications {
     let id=app.bundleIdentifier ?? "",name=app.localizedName ?? "",pid=app.processIdentifier
     let lid=id.lowercased()
     let target=id=="app.byocean.desktop" && app.bundleURL?.standardizedFileURL.path=="/Applications/PKU Learner.app"
+    if target{targetPresent=true}
     let settings=id=="com.apple.systempreferences"
     let finder=id=="com.apple.finder"
     let isAuth=lid.contains("securityagent") || lid.contains("localauthentication") || lid.contains("authorizationhost")
@@ -27,6 +28,10 @@ for app in NSWorkspace.shared.runningApplications {
     guard target || settings || finder || agent || isAuth else {continue}
     let visible=quartz.filter{($0[kCGWindowOwnerPID as String] as? Int)==Int(pid) && ($0[kCGWindowLayer as String] as? Int)==0}
     let owned=quartz.filter{($0[kCGWindowOwnerPID as String] as? Int)==Int(pid) && (($0[kCGWindowBounds as String] as? [String:Any])?["Width"] as? Double ?? 0)>50}
+    let modalImages=owned.filter{ w in
+        guard let r=w[kCGWindowBounds as String] as? [String:Any],let width=r["Width"] as? Double,let height=r["Height"] as? Double else{return false}
+        return width>=200 && width<=760 && height>=80 && height<=700
+    }
     if isAuth && !owned.isEmpty {print("AUTH_WINDOW_ONSCREEN owner=\(name) count=\(owned.count)")}
     if !visible.isEmpty || target || settings {print("Application: \(name) \(id) PID=\(pid) onscreen-normal-windows=\(visible.count)")}
     if target {print("PKU bundle path=\(app.bundleURL?.path ?? "?"), finishedLaunching=\(app.isFinishedLaunching)")}
@@ -47,7 +52,8 @@ for app in NSWorkspace.shared.runningApplications {
             if sub=="AXSecureTextField" {secure=true}
             if role=="AXTextField" || role=="AXButton" || role=="AXLink" || role=="AXCheckBox" {controls+=1}
             if role=="AXWebArea" {hasWeb=true}
-            let words=[str(e,"AXTitle"),str(e,"AXDescription"),str(e,"AXValue")].filter{!$0.isEmpty}
+            let credentialField=isAuth && ["AXTextField","AXTextArea","AXComboBox","AXPopUpButton","AXTable","AXRow"].contains(role)
+            let words=credentialField ? [] : [str(e,"AXTitle"),str(e,"AXDescription"),str(e,"AXValue")].filter{!$0.isEmpty}
             if words.contains(where:{$0.localizedCaseInsensitiveContains("password")}) {passwordLabel=true}
             if words.contains(where:{$0.localizedCaseInsensitiveContains("Touch ID")}) {touchID=true}
             if words.contains(where:{$0.localizedCaseInsensitiveContains("administrator")}) {administratorLabel=true}
@@ -81,17 +87,18 @@ for app in NSWorkspace.shared.runningApplications {
                 Thread.sleep(forTimeInterval:0.5)
                 print("TARGET_WINDOW activation=\(activated) AXRaise=\(raised.rawValue) active=\(app.isActive) main=\(String(describing: attr(win,"AXMain"))) controls=\(controls) webArea=\(hasWeb)")
             }
+            if action=="quit" {print("Ordinary Quit request on target app=\(app.terminate())");exit(0)}
         }
         if agent && texts.contains(where:{$0.localizedCaseInsensitiveContains("verifying") && $0.localizedCaseInsensitiveContains("PKU Learner")}) {pending=true}
         if (agent || finder) && block {
             blockedUI=true
-            if action=="inspect",visible.count==1,let n=visible[0][kCGWindowNumber as String] as? Int{snapshot(n,"gatekeeper")}
+            if action=="inspect" && agent,modalImages.count==1,let n=modalImages[0][kCGWindowNumber as String] as? Int{snapshot(n,"gatekeeper")}
         }
         if settings && specificBlock && filtered.contains(where:{$0.hasPrefix("Open Anyway")}) {exceptionUI=true}
         let newConfirm=mentioned && (agent || settings) && buttons.contains{ ($0.1=="Open" || $0.1.hasPrefix("Open Anyway")) && ($0.2 || agent) }
         if newConfirm {
             confirmUI=true
-            if agent && action=="inspect" && visible.count==1,let n=visible[0][kCGWindowNumber as String] as? Int{snapshot(n,"confirmation")}
+            if agent && action=="inspect" && modalImages.count==1,let n=modalImages[0][kCGWindowNumber as String] as? Int{snapshot(n,"confirmation")}
         }
         if action=="inspect" || action=="interact" {continue}
         var allowed=[String]()
@@ -108,4 +115,4 @@ for app in NSWorkspace.shared.runningApplications {
         }
     }
 }
-print("GUI_STATE ready=\(appReady) blocker=\(blockedUI) verifying=\(pending) auth=\(auth) exception=\(exceptionUI) confirmation=\(confirmUI)")
+print("GUI_STATE ready=\(appReady) blocker=\(blockedUI) verifying=\(pending) auth=\(auth) exception=\(exceptionUI) confirmation=\(confirmUI) targetPresent=\(targetPresent)")

@@ -13,7 +13,25 @@ mkdir -p "$RUNNER_TEMP/qa-screens" "$RUNNER_TEMP/app-mount" "$RUNNER_TEMP/browse
 export QA_SCREENSHOTS="$RUNNER_TEMP/qa-screens" QA_STAGE=before
 mark "Compile native UI probe"
 limit 60 swiftc .github/qa-finder/gui.swift -o "$RUNNER_TEMP/check-gui" -framework ApplicationServices -framework AppKit
+limit 60 swiftc .github/qa-finder/authorize.swift -o "$RUNNER_TEMP/qa-authorize" -framework ApplicationServices -framework AppKit
 limit 20 osacompile -o "$RUNNER_TEMP/qa.scpt" .github/qa-finder/controls.applescript
+mark 'Provision a new, disposable local test administrator without modifying any existing identity'
+python3 - "$RUNNER_TEMP/qa-test-identity.json" <<'PY'
+import json,os,secrets,subprocess,sys
+u='pkuguiqa'+secrets.token_hex(5)
+p=secrets.token_urlsafe(36)
+silent={'stdout':subprocess.DEVNULL,'stderr':subprocess.DEVNULL,'timeout':80}
+if subprocess.run(['/usr/bin/dscl','.','-read','/Users/'+u],**silent).returncode==0:
+    raise SystemExit("Unexpected disposable username collision")
+r=subprocess.run(['/usr/bin/sudo','-n','/usr/sbin/sysadminctl','-addUser',u,'-fullName','PKU GUI Test Administrator','-password',p,'-admin'],**silent)
+assert r.returncode == 0, "Unable to provision dedicated test identity"
+m=subprocess.run(['/usr/sbin/dseditgroup','-o','checkmember','-m',u,'admin'],capture_output=True,timeout=8)
+assert m.returncode==0 and m.stdout.lower().startswith(b'yes'), "Dedicated account lacks admin membership"
+fd=os.open(sys.argv[1],os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+with os.fdopen(fd,'w') as f: json.dump({'username':u,'password':p},f)
+PY
+trap 'test ! -f "$RUNNER_TEMP/qa-test-identity.json" || /bin/rm "$RUNNER_TEMP/qa-test-identity.json"' EXIT
+echo 'Dedicated local test admin provisioned'
 gui() {
   mark "Read or press visible GUI: $1 ($QA_STAGE)"
   limit 18 "$RUNNER_TEMP/check-gui" "$1" || echo "Native GUI status=$?"
@@ -188,7 +206,34 @@ if ! grep -qE 'GUI_STATE ready=true|auth=true' "$RUNNER_TEMP/ui-state.txt"; then
   fi
 fi
 export QA_STAGE=final; gui inspect | tee "$RUNNER_TEMP/final.txt"
-if grep -q 'GUI_STATE ready=true' "$RUNNER_TEMP/final.txt"; then gui interact;fi
+if grep -q 'auth=true' "$RUNNER_TEMP/final.txt" && grep -q 'role=confirm rc=0' "$RUNNER_TEMP/confirmed.txt"; then
+  mark 'Inspect native credential fields without reading any account values'
+  limit 10 "$RUNNER_TEMP/qa-authorize" observe
+  limit 10 "$RUNNER_TEMP/qa-authorize" choose
+  sleep 1
+  limit 12 "$RUNNER_TEMP/qa-authorize" submit | tee "$RUNNER_TEMP/new-admin-auth.txt"
+  if grep -q 'submitted through visible OS button rc=0' "$RUNNER_TEMP/new-admin-auth.txt"; then
+    export QA_STAGE=after-admin
+    sleep 5; wait_state 26 5 final
+  fi
+  gui inspect | tee "$RUNNER_TEMP/final.txt"
+fi
+if grep -q 'GUI_STATE ready=true' "$RUNNER_TEMP/final.txt"; then
+  gui interact
+  gui quit
+  for attempt in {1..14}; do
+    gui inspect | tee "$RUNNER_TEMP/after-quit.txt"
+    if grep -q 'targetPresent=false' "$RUNNER_TEMP/after-quit.txt"; then break;fi
+    sleep 2
+  done
+  if grep -q 'targetPresent=false' "$RUNNER_TEMP/after-quit.txt"; then
+    mark 'Perform second ordinary Finder/LaunchServices launch from same Applications copy'
+    export QA_STAGE=second-open
+    limit 12 /usr/bin/open "$dest" > "$RUNNER_TEMP/second-open.txt" 2>&1 &
+    sleep 4; wait_state 24 5 launch
+    if grep -q 'GUI_STATE ready=true' "$RUNNER_TEMP/ui-state.txt"; then gui interact;echo 'Second ordinary launch has a verified foreground application window';fi
+  fi
+fi
 identity; mark 'Gatekeeper assessment after UI'; policy
 echo "App final quarantine flags/agent: $(qread "$dest" | cut -d';' -f1,3)"
 if pgrep -x 'PKU Learner' >/dev/null; then echo 'PKU Learner main process is running'; else echo 'No PKU Learner main process'; fi
