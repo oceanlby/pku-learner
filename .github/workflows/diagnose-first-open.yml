@@ -1,7 +1,7 @@
 name: Check Finder first-open UI on macOS 15
 on:
   push:
-    branches: [qa/macos-finder-evidence-20261202]
+    branches: [qa/macos-finder-x64-20261202]
 permissions:
   contents: read
   actions: read
@@ -14,7 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-15, cpu: arm64, arch: arm64, kind: candidate, digest: f93efa6dcfbf3d730b0106798240fda71c8667452e766af064c852d03b684356 }
           - { runner: macos-15-intel, cpu: x86_64, arch: x64, kind: candidate, digest: 99c68de74b4f2b55cffe19cf1fe038fdc3781dc34b2ec82bc81316b8bdea5ad9 }
     steps:
       - uses: actions/checkout@v4

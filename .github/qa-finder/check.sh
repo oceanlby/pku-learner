@@ -12,9 +12,9 @@ if [[ "$uid" != "$(id -u)" ]] || ! launchctl print "gui/$(id -u)" >/dev/null 2>&
 mkdir -p "$RUNNER_TEMP/qa-screens" "$RUNNER_TEMP/app-mount" "$RUNNER_TEMP/browser-profile/Default" "$RUNNER_TEMP/browser-downloads"
 export QA_SCREENSHOTS="$RUNNER_TEMP/qa-screens" QA_STAGE=before
 mark "Compile native UI probe"
-limit 60 swiftc .github/qa-finder/gui.swift -o "$RUNNER_TEMP/check-gui" -framework ApplicationServices -framework AppKit
-limit 60 swiftc .github/qa-finder/authorize.swift -o "$RUNNER_TEMP/qa-authorize" -framework ApplicationServices -framework AppKit
-limit 20 osacompile -o "$RUNNER_TEMP/qa.scpt" .github/qa-finder/controls.applescript
+limit 210 swiftc .github/qa-finder/gui.swift -o "$RUNNER_TEMP/check-gui" -framework ApplicationServices -framework AppKit
+limit 210 swiftc .github/qa-finder/authorize.swift -o "$RUNNER_TEMP/qa-authorize" -framework ApplicationServices -framework AppKit
+limit 90 osacompile -o "$RUNNER_TEMP/qa.scpt" .github/qa-finder/controls.applescript
 mark 'Provision a new, disposable local test administrator without modifying any existing identity'
 python3 - "$RUNNER_TEMP/qa-test-identity.json" <<'PY'
 import json,os,secrets,subprocess,sys
