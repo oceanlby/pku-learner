@@ -1,0 +1,8 @@
+{
+  "name": "pku-learner-manual-mac-build",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@electron/osx-sign": "1.3.3"
+  }
+}

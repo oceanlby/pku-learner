@@ -1,0 +1,40 @@
+name: Build an independently testable manual Mac disk image
+on:
+  push:
+    branches: ['qa/manual-mac-1.1.1-*']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    name: Manual disk image (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the pinned open-source signing tool
+        working-directory: scripts/manual-mac
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Repackage the checksum-matched public app and validate the disk image
+        run: bash scripts/manual-mac/build.sh "${{ matrix.arch }}" "$RUNNER_TEMP/candidate"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pku-learner-1.1.1-manual-r1-mac-${{ matrix.arch }}
+          path: ${{ runner.temp }}/candidate/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Exercise the bundled runtime and start the locally built app
+        run: bash scripts/manual-mac/smoke.sh "$RUNNER_TEMP/candidate/pku-learner-1.1.1-manual-r1-mac-${{ matrix.arch }}.dmg"
