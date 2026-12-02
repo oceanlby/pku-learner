@@ -1,53 +1,37 @@
 #!/usr/bin/env bash
 set -euo pipefail
-sw_vers
-test "$(uname -m)" = "$CPU"
+mark() { echo "::notice::GUI QA [$KIND $ARCH] $*"; }
+limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+sw_vers; test "$(uname -m)" = "$CPU"
 spctl --status
-console_uid=$(stat -f '%u' /dev/console)
-echo "Console user is runner: $(if [[ "$console_uid" == "$(id -u)" ]]; then echo yes; else echo no; fi)"
-echo "Aqua bootstrap present: $(if launchctl print "gui/$(id -u)" >/dev/null 2>&1; then echo yes; else echo no; fi)"
-echo "WindowServer running: $(if pgrep -x WindowServer >/dev/null; then echo yes; else echo no; fi)"
-if [[ "$console_uid" != "$(id -u)" ]] || ! launchctl print "gui/$(id -u)" >/dev/null 2>&1 || ! pgrep -x WindowServer >/dev/null; then
-  echo 'NO_ACTIVE_INTERACTIVE_SESSION'; exit 0
-fi
-mkdir -p "$RUNNER_TEMP/qa-screens" "$RUNNER_TEMP/qa-dmg"
-export QA_SCREENSHOTS="$RUNNER_TEMP/qa-screens"
-swiftc .github/qa-finder/gui.swift -o "$RUNNER_TEMP/check-gui" -framework ApplicationServices -framework AppKit
-osacompile -o "$RUNNER_TEMP/qa.scpt" .github/qa-finder/controls.applescript
+uid=$(stat -f '%u' /dev/console)
+echo "Console user is runner: $([[ "$uid" == "$(id -u)" ]] && echo yes || echo no)"
+echo "Aqua bootstrap present: $(launchctl print "gui/$(id -u)" >/dev/null 2>&1 && echo yes || echo no)"
+echo "WindowServer running: $(pgrep -x WindowServer >/dev/null && echo yes || echo no)"
+if [[ "$uid" != "$(id -u)" ]] || ! launchctl print "gui/$(id -u)" >/dev/null 2>&1 || ! pgrep -x WindowServer >/dev/null; then echo NO_ACTIVE_INTERACTIVE_SESSION; exit 0; fi
+mkdir -p "$RUNNER_TEMP/qa-screens" "$RUNNER_TEMP/app-mount" "$RUNNER_TEMP/browser-profile/Default" "$RUNNER_TEMP/browser-downloads"
+export QA_SCREENSHOTS="$RUNNER_TEMP/qa-screens" QA_STAGE=before
+mark "Compile native UI probe"
+limit 60 swiftc .github/qa-finder/gui.swift -o "$RUNNER_TEMP/check-gui" -framework ApplicationServices -framework AppKit
+limit 20 osacompile -o "$RUNNER_TEMP/qa.scpt" .github/qa-finder/controls.applescript
 gui() {
-  local action="$1"
-  perl -e 'alarm shift; exec @ARGV' 24 "$RUNNER_TEMP/check-gui" "$action" || echo "Native GUI inspection timeout/status=$?"
-  if [[ "$action" == inspect ]]; then
-    perl -e 'alarm shift; exec @ARGV' 30 /usr/bin/osascript "$RUNNER_TEMP/qa.scpt" "$action" || echo "System Events permission/timeout code=$?"
-  elif ! "$RUNNER_TEMP/check-gui" capabilities | grep -q 'AX trusted=true'; then
-    perl -e 'alarm shift; exec @ARGV' 30 /usr/bin/osascript "$RUNNER_TEMP/qa.scpt" "$action" || echo "System Events permission/timeout code=$?"
+  mark "Read or press visible GUI: $1 ($QA_STAGE)"
+  limit 18 "$RUNNER_TEMP/check-gui" "$1" || echo "Native GUI status=$?"
+  if ! "$RUNNER_TEMP/check-gui" capabilities | grep -q 'AX trusted=true'; then
+    limit 18 osascript "$RUNNER_TEMP/qa.scpt" "$1" || echo "System Events permission/timeout code=$?"
   fi
 }
-export QA_STAGE=before
-"$RUNNER_TEMP/check-gui" inspect
+gui inspect
+qread() { xattr -p com.apple.quarantine "$1" 2>/dev/null || true; }
 file="pku-learner-1.1.1-mac-$ARCH.dmg"
 if [[ "$KIND" == original ]]; then
-  public_url="https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/$file"
-  chrome_copy="$HOME/Downloads/$file"
-  if [[ -d '/Applications/Google Chrome.app' ]] && [[ ! -e "$chrome_copy" ]]; then
-    /usr/bin/open -na '/Applications/Google Chrome.app' --args --no-first-run --no-default-browser-check "$public_url" || true
-    for attempt in {1..28}; do
-      if [[ -s "$chrome_copy" ]] && xattr -p com.apple.quarantine "$chrome_copy" >/dev/null 2>&1; then break; fi
-      sleep 2
-    done
-  fi
-  if [[ -s "$chrome_copy" ]] && xattr -p com.apple.quarantine "$chrome_copy" >/dev/null 2>&1; then
-    dmg="$chrome_copy"; echo "Downloaded via Chrome, native browser quarantine present"
-  else
-    dmg="$RUNNER_TEMP/$file"; curl --retry 2 -fsSL "$public_url" -o "$dmg"
-    echo "Chrome download unavailable, testing explicitly applied download quarantine"
-  fi
+  url="https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/$file"
+  dmg="$RUNNER_TEMP/$file"
 else
-  dmg=$(find "$RUNNER_TEMP/candidate" -name '*.dmg' -type f -print | head -1)
-  test -s "$dmg"
-  echo "Candidate received from previously verified public QA archive"
-  if [[ -d '/Applications/Google Chrome.app' ]]; then
-    CANDIDATE_PATH="$dmg" PORT_FILE="$RUNNER_TEMP/browser-port" python3 -u - <<'PY' &
+  dmg=$(find "$RUNNER_TEMP/candidate" -type f -name '*.dmg' -print | head -1)
+  test -s "$dmg"; file=$(basename "$dmg")
+  mark 'Starting temporary loopback HTTP server for public QA asset'
+  CANDIDATE_PATH="$dmg" PORT_FILE="$RUNNER_TEMP/browser-port" python3 -u - <<'PY' &
 import os
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -68,94 +52,110 @@ server=HTTPServer(('127.0.0.1',0),Handler)
 Path(os.environ['PORT_FILE']).write_text(str(server.server_port))
 server.serve_forever()
 PY
-    http_pid=$!
-    for attempt in {1..10}; do [[ ! -s "$RUNNER_TEMP/browser-port" ]] || break; sleep 1; done
-    actual_file=$(basename "$dmg")
-    /usr/bin/open -na '/Applications/Google Chrome.app' --args --no-first-run --no-default-browser-check "http://127.0.0.1:$(cat "$RUNNER_TEMP/browser-port")/$actual_file" || true
-    local_copy="$HOME/Downloads/$actual_file"
-    for attempt in {1..22}; do
-      if [[ -s "$local_copy" ]] && xattr -p com.apple.quarantine "$local_copy" >/dev/null 2>&1; then break; fi
-      sleep 2
-    done
-    kill "$http_pid" || true
-    if [[ -s "$local_copy" ]] && xattr -p com.apple.quarantine "$local_copy" >/dev/null 2>&1; then
-      dmg="$local_copy"; echo "Candidate downloaded through Chrome from loopback; native browser quarantine present"
-    else
-      echo "Native browser quarantine unavailable for candidate"
-    fi
-  fi
+  http_pid=$!
+  for attempt in {1..6}; do [[ ! -s "$RUNNER_TEMP/browser-port" ]] || break; sleep 1; done
+  url="http://127.0.0.1:$(cat "$RUNNER_TEMP/browser-port")/$file"
 fi
+BROWSER_PROFILE="$RUNNER_TEMP/browser-profile/Default/Preferences" BROWSER_DOWNLOADS="$RUNNER_TEMP/browser-downloads" python3 - <<'PY'
+import json,os
+from pathlib import Path
+Path(os.environ['BROWSER_PROFILE']).write_text(json.dumps({'download':{'default_directory':os.environ['BROWSER_DOWNLOADS'],'prompt_for_download':False},'browser':{'has_seen_welcome_page':True}}))
+PY
+mark "Start normal Chrome in background with a disposable profile"
+browser='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+if [[ -x "$browser" ]] && [[ ! -e "$RUNNER_TEMP/browser-downloads/$file" ]]; then
+  "$browser" --user-data-dir="$RUNNER_TEMP/browser-profile" --no-first-run --no-default-browser-check "$url" >/dev/null 2>&1 </dev/null &
+  for attempt in {1..26}; do
+    if [[ -s "$RUNNER_TEMP/browser-downloads/$file" ]] && [[ -n "$(qread "$RUNNER_TEMP/browser-downloads/$file")" ]]; then break; fi
+    sleep 2
+  done
+fi
+if [[ -s "$RUNNER_TEMP/browser-downloads/$file" ]] && [[ -n "$(qread "$RUNNER_TEMP/browser-downloads/$file")" ]]; then
+  dmg="$RUNNER_TEMP/browser-downloads/$file"; echo 'DMG downloaded by Chrome: real native browser quarantine'
+elif [[ "$KIND" == original ]]; then
+  mark 'Browser download unavailable; bounded official release download'
+  curl --connect-timeout 6 --max-time 100 --speed-time 12 --speed-limit 4096 -fsSL "$url" -o "$dmg"
+else echo 'Browser download unavailable, using the original QA archive'; fi
+if [[ -n "${http_pid:-}" ]]; then kill "$http_pid" || true; fi
+mark 'Verify expected disk image digest'
 echo "$DIGEST  $dmg" | shasum -a 256 -c -
-read_q() { xattr -p com.apple.quarantine "$1" 2>/dev/null || true; }
-q=$(read_q "$dmg")
+q=$(qread "$dmg")
 if [[ -z "$q" ]]; then
-  q="0083;$(printf '%x' "$(date +%s)");PKU Learner browser-download QA;$(uuidgen)"
+  q="0083;$(printf '%x' "$(date +%s)");PKU Learner download QA;$(uuidgen)"
   xattr -w com.apple.quarantine "$q" "$dmg"
-  echo 'Applied fresh first-open quarantine to test download; no user approval flag'
+  echo 'QA supplied simulated new-download quarantine; user-approval flag is absent'
 fi
-echo "DMG quarantine flags and agent: $(read_q "$dmg" | cut -d';' -f1,3)"
-hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/qa-dmg" "$dmg" >/dev/null
-trap 'hdiutil detach "$RUNNER_TEMP/qa-dmg" >/dev/null' EXIT
-source="$RUNNER_TEMP/qa-dmg/PKU Learner.app"
-dest='/Applications/PKU Learner.app'
+echo "DMG quarantine flags/agent: $(qread "$dmg" | cut -d';' -f1,3)"
+mount_for_image() {
+  limit 5 hdiutil info -plist > "$RUNNER_TEMP/attached.plist" || return 0
+  IMAGE="$dmg" python3 - "$RUNNER_TEMP/attached.plist" <<'PY'
+import os,plistlib,sys
+try:
+    with open(sys.argv[1],'rb') as f: records=plistlib.load(f)['images']
+    for r in records:
+        if os.path.realpath(r.get('image-path',''))!=os.path.realpath(os.environ['IMAGE']): continue
+        for ent in r.get('system-entities',[]):
+            mount=ent.get('mount-point')
+            if mount and os.path.isdir(os.path.join(mount,'PKU Learner.app')):
+                print(mount); raise SystemExit()
+except (FileNotFoundError,plistlib.InvalidFileException,KeyError): pass
+PY
+}
+mark 'Open downloaded DMG through Finder LaunchServices'
+limit 10 /usr/bin/open "$dmg" > "$RUNNER_TEMP/open-dmg.txt" 2>&1 &
+volume=''
+for attempt in {1..9}; do volume=$(mount_for_image); [[ -z "$volume" ]] || break; sleep 2; done
+if [[ -n "$volume" ]]; then
+  echo 'GUI DMG mount succeeded through LaunchServices'
+else
+  export QA_STAGE=dmg-open; gui inspect
+  mark 'GUI did not mount the image; explicit read-only mount for remaining diagnostics'
+  volume="$RUNNER_TEMP/app-mount"
+  limit 40 hdiutil attach -readonly -nobrowse -mountpoint "$volume" "$dmg" >/dev/null
+fi
+source="$volume/PKU Learner.app"; dest='/Applications/PKU Learner.app'
 test -d "$source" && test ! -e "$dest"
-duplicate_src="$source"
-if perl -e 'alarm shift; exec @ARGV' 42 /usr/bin/osascript - "$duplicate_src" <<'APPLE'
+mark 'Copy mounted PKU Learner into Applications via Finder'
+if limit 24 osascript - "$source" <<'APPLE'
 on run argv
-  with timeout of 35 seconds
+  with timeout of 20 seconds
     tell application "Finder" to duplicate (POSIX file (item 1 of argv) as alias) to (path to applications folder)
   end timeout
 end run
 APPLE
-then echo "Finder copied the mounted app into Applications"
-elif [[ ! -e "$dest" ]]; then
-  ditto "$source" "$dest"; echo 'Native ditto copy (no Finder Apple Events access)'
+then echo 'Finder copied PKU Learner into Applications'
+elif [[ ! -e "$dest" ]] && [[ -w /Applications ]]; then
+  export QA_STAGE=copy; gui inspect
+  mark 'Finder copy unavailable; using native ditto in writable Applications'
+  limit 45 ditto "$source" "$dest"
 fi
 test -d "$dest"
-if [[ -z "$(read_q "$dest")" ]]; then
+if [[ -z "$(qread "$dest")" ]]; then
   xattr -w com.apple.quarantine "$q" "$dest"
-  echo "Copied original download quarantine to installed app; no approval marker added"
+  echo 'Installed app did not inherit quarantine; applied same quarantine as its download'
 fi
-echo "App pre-open quarantine flags and agent: $(read_q "$dest" | cut -d';' -f1,3)"
-version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$dest/Contents/Info.plist")
-id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$dest/Contents/Info.plist")
-echo "Installed version $version, ID $id"
+echo "App pre-open quarantine flags/agent: $(qread "$dest" | cut -d';' -f1,3)"
+echo "Installed version $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$dest/Contents/Info.plist")"
 identity() { stat -f 'App device/inode: %d:%i' "$dest"; shasum -a 256 "$dest/Contents/MacOS/PKU Learner"; }
-policy() { local result=0; spctl --assess --type execute --verbose=4 "$dest" 2>&1 || result=$?; echo "spctl application assessment exit=$result"; }
-identity
-policy
-echo 'Requester opens the Applications copy with LaunchServices, same entry point as Finder.'
-/usr/bin/open "$dest" > "$RUNNER_TEMP/ls-first.txt" 2>&1 &
+policy() { local rc=0; limit 15 spctl --assess --type execute --verbose=4 "$dest" 2>&1 || rc=$?; echo "spctl application assessment exit=$rc"; }
+identity; mark 'Gatekeeper assessment before any exception'; policy
+mark 'Launch the Applications copy via LaunchServices (Finder opening path)'
+limit 12 /usr/bin/open "$dest" > "$RUNNER_TEMP/first-open.txt" 2>&1 &
 sleep 6
-export QA_STAGE=first-open
-gui inspect
+export QA_STAGE=first-open; gui inspect
 if ! pgrep -x 'PKU Learner' >/dev/null; then
-  export QA_STAGE=dismiss
-  gui dismiss
-  /usr/bin/open 'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension'
+  export QA_STAGE=dismiss; gui dismiss
+  mark 'Open System Settings > Privacy & Security'
+  limit 10 /usr/bin/open 'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension' >/dev/null 2>&1 &
   sleep 5
-  export QA_STAGE=privacy-security
-  gui inspect
-  gui exception
+  export QA_STAGE=privacy-security; gui inspect; gui exception
   sleep 3
-  export QA_STAGE=confirmation
-  gui inspect
-  gui confirm
-  sleep 6
-else
-  echo 'Target process appeared on first attempt; no exception requested.'
-fi
-export QA_STAGE=final
-gui inspect
-echo "Same installed app after UI actions:"
-identity
-policy
-echo "App final quarantine flags and agent: $(read_q "$dest" | cut -d';' -f1,3)"
-if pgrep -x 'PKU Learner' >/dev/null; then
-  echo 'PKU Learner main process is running'
-else
-  echo 'No PKU Learner main process'
-fi
-if [[ -s "$RUNNER_TEMP/ls-first.txt" ]]; then
-  awk '/PKU Learner|LSOpen|LaunchServices/ {print substr($0,1,500)}' "$RUNNER_TEMP/ls-first.txt"
-fi
+  export QA_STAGE=confirmation; gui inspect; gui confirm
+  sleep 7
+else echo 'Target app has a process on the initial attempt'; fi
+export QA_STAGE=final; gui inspect
+identity; mark 'Gatekeeper assessment after UI'; policy
+echo "App final quarantine flags/agent: $(qread "$dest" | cut -d';' -f1,3)"
+if pgrep -x 'PKU Learner' >/dev/null; then echo 'PKU Learner main process is running'; else echo 'No PKU Learner main process'; fi
+if [[ -s "$RUNNER_TEMP/first-open.txt" ]]; then awk '/PKU Learner|LSOpen|LaunchServices/ {print substr($0,1,450)}' "$RUNNER_TEMP/first-open.txt"; fi
+mark 'End of GUI observations'
