@@ -16,6 +16,27 @@ func lines(_ root:AXUIElement)->[AXUIElement]{
     return found
 }
 struct Identity:Decodable{let username:String;let password:String}
+func hasFocus(_ field:AXUIElement, _ app:NSRunningApplication)->Bool{
+    let system=AXUIElementCreateSystemWide()
+    if let focused=attr(system,"AXFocusedUIElement"),CFGetTypeID(focused)==AXUIElementGetTypeID(),CFEqual(focused,field){return true}
+    let root=AXUIElementCreateApplication(app.processIdentifier)
+    if NSWorkspace.shared.frontmostApplication?.processIdentifier==app.processIdentifier,
+       let focused=attr(root,"AXFocusedUIElement"),CFGetTypeID(focused)==AXUIElementGetTypeID(),CFEqual(focused,field){return true}
+    return false
+}
+func sendKeys(_ value:String,_ kind:String,_ field:AXUIElement,_ app:NSRunningApplication)->Bool{
+    let focus=AXUIElementSetAttributeValue(field,kAXFocusedAttribute as CFString,kCFBooleanTrue)
+    Thread.sleep(forTimeInterval:0.3)
+    guard hasFocus(field,app) else{print("Native secure UI did not grant keyboard focus to requested own-test field (focus rc=\(focus.rawValue)); declined to type");return false}
+    let p=Process();p.executableURL=URL(fileURLWithPath:"/usr/bin/osascript")
+    p.arguments=["-l","JavaScript",".github/qa-finder/keys.js",kind];p.standardOutput=FileHandle.nullDevice;p.standardError=FileHandle.nullDevice
+    let pipe=Pipe();p.standardInput=pipe
+    do {try p.run()} catch {print("Standard macOS keyboard automation unavailable");return false}
+    guard hasFocus(field,app) else{p.terminate();pipe.fileHandleForWriting.closeFile();return false}
+    pipe.fileHandleForWriting.write(Data(value.utf8));pipe.fileHandleForWriting.closeFile();p.waitUntilExit()
+    print("Standard System Events keyboard action \(kind) exit=\(p.terminationStatus)")
+    return p.terminationStatus == 0
+}
 let home=ProcessInfo.processInfo.environment["RUNNER_TEMP"]!
 let request=CommandLine.arguments.dropFirst().first ?? "observe"
 guard AXIsProcessTrusted() else {print("Credentials UI has no existing Accessibility permission");exit(0)}
@@ -50,24 +71,20 @@ for app in candidates {
             print("Other User selection AXPress rc=\(AXUIElementPerformAction(other[0],kAXPressAction as CFString).rawValue)")
             exit(0)
         }
-        guard request=="submit",userInputs.count==1,passwordInputs.count==1,ok.count==1 else{continue}
+        guard request=="keyboard",userInputs.count==1,passwordInputs.count==1,ok.count==1 else{continue}
         // Only enter the newly provisioned test username first. Do not query any field's existing value.
         let data=try Data(contentsOf:URL(fileURLWithPath:home+"/qa-test-identity.json"))
         let account=try JSONDecoder().decode(Identity.self,from:data)
         guard account.username.hasPrefix("pkuguiqa"),account.username.count==18,account.password.count>=30 else{exit(2)}
-        let usernameSet=AXUIElementSetAttributeValue(userInputs[0],kAXValueAttribute as CFString,account.username as CFString)
-        print("Set dedicated test identity in native editable user field rc=\(usernameSet.rawValue)")
-        guard usernameSet == .success else{exit(0)}
+        guard sendKeys(account.username,"username",userInputs[0],app) else {exit(0)}
         // The field is set to our own account. Read only the result of our own successful write before submitting.
         guard label(userInputs[0],"AXValue")==account.username else {print("Dedicated test user was not selected; no password submitted");exit(0)}
-        let passwordSet=AXUIElementSetAttributeValue(passwordInputs[0],kAXValueAttribute as CFString,account.password as CFString)
-        print("Set dedicated test password in its native secure field rc=\(passwordSet.rawValue)")
-        guard passwordSet == .success else{exit(0)}
+        guard sendKeys(account.password,"password",passwordInputs[0],app) else {exit(0)}
         Thread.sleep(forTimeInterval:0.3)
         let enabled=(attr(ok[0],"AXEnabled") as? NSNumber)?.boolValue ?? false
         if !enabled {print("Apple authorization button remains disabled; stopping");exit(0)}
-        let pressed=AXUIElementPerformAction(ok[0],kAXPressAction as CFString)
-        print("Dedicated test identity authorization submitted through visible OS button rc=\(pressed.rawValue)")
+        guard sendKeys("confirm-test-identity","return",passwordInputs[0],app) else{exit(0)}
+        print("Dedicated test identity submitted with normal Return to native authorization window")
         exit(0)
     }
 }

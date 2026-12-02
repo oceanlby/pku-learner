@@ -43,7 +43,7 @@ for app in NSWorkspace.shared.runningApplications {
     for (index,win) in windows.enumerated() {
         var queue=[(win,0,false)],i=0,seen=Set<AXUIElement>()
         var texts=[String](), buttons=[(AXUIElement,String,Bool)](), secure=false, controls=0, hasWeb=false
-        var passwordLabel=false, touchID=false, administratorLabel=false, accountChooser=false
+        var passwordLabel=false, touchID=false, administratorLabel=false, accountChooser=false, credentialError=false
         while i<queue.count && i<2400 {
             let (e,d,parentSheet)=queue[i];i+=1
             if !seen.insert(e).inserted {continue}
@@ -58,6 +58,7 @@ for app in NSWorkspace.shared.runningApplications {
             if words.contains(where:{$0.localizedCaseInsensitiveContains("Touch ID")}) {touchID=true}
             if words.contains(where:{$0.localizedCaseInsensitiveContains("administrator")}) {administratorLabel=true}
             if words.contains(where:{$0.localizedCaseInsensitiveContains("other user") || $0.localizedCaseInsensitiveContains("switch user")}) {accountChooser=true}
+            if isAuth, words.contains(where:{t in ["incorrect","wrong password","failed","try again","not authorized","not allowed","not permitted","could not authenticate"].contains(where:{t.localizedCaseInsensitiveContains($0)})}){credentialError=true}
             if role=="AXButton" {for w in Set(words){buttons.append((e,w,sheet))}}
             for w in words where (w.localizedCaseInsensitiveContains("PKU Learner") || keywords.contains(where:{w.localizedCaseInsensitiveContains($0)}) || w.contains("Privacy & Security")) {
                 if texts.count<42 && !texts.contains(w){texts.append(w)}
@@ -75,7 +76,7 @@ for app in NSWorkspace.shared.runningApplications {
             print("Window#\(index) \(name) title=\(target ? str(win,"AXTitle").prefix(60).description : "(restricted)") texts=\(texts.map{String($0.prefix(230))}) buttons=\(filtered.sorted()) controls=\(controls) webArea=\(hasWeb) secure=\(secure)")
         }
         if secure || (isAuth && !windows.isEmpty) {
-            print("AUTH_UI secureInput=\(secure) passwordLabel=\(passwordLabel) touchID=\(touchID) administratorLabel=\(administratorLabel) otherUserOption=\(accountChooser)")
+            print("AUTH_UI secureInput=\(secure) passwordLabel=\(passwordLabel) touchID=\(touchID) administratorLabel=\(administratorLabel) otherUserOption=\(accountChooser) explicitCredentialError=\(credentialError)")
             auth=true;continue
         }
         if target && app.isFinishedLaunching && !visible.isEmpty && (controls>0 || hasWeb) && !str(win,"AXTitle").isEmpty {

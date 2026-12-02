@@ -27,11 +27,13 @@ r=subprocess.run(['/usr/bin/sudo','-n','/usr/sbin/sysadminctl','-addUser',u,'-fu
 assert r.returncode == 0, "Unable to provision dedicated test identity"
 m=subprocess.run(['/usr/sbin/dseditgroup','-o','checkmember','-m',u,'admin'],capture_output=True,timeout=8)
 assert m.returncode==0 and m.stdout.lower().startswith(b'yes'), "Dedicated account lacks admin membership"
+verify=subprocess.run(['/usr/bin/dscl','.','-authonly',u,p],**silent)
+assert verify.returncode==0, "Dedicated administrator cannot authenticate through local directory services"
 fd=os.open(sys.argv[1],os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
 with os.fdopen(fd,'w') as f: json.dump({'username':u,'password':p},f)
 PY
 trap 'test ! -f "$RUNNER_TEMP/qa-test-identity.json" || /bin/rm "$RUNNER_TEMP/qa-test-identity.json"' EXIT
-echo 'Dedicated local test admin provisioned'
+echo 'Dedicated local test admin membership and its generated password verified'
 gui() {
   mark "Read or press visible GUI: $1 ($QA_STAGE)"
   limit 18 "$RUNNER_TEMP/check-gui" "$1" || echo "Native GUI status=$?"
@@ -173,7 +175,7 @@ wait_state() {
   for ((n=1;n<=attempts;n++)); do
     gui inspect | tee "$RUNNER_TEMP/ui-state.txt"
     if grep -q 'GUI_STATE ready=true' "$RUNNER_TEMP/ui-state.txt"; then break; fi
-    if grep -q 'auth=true' "$RUNNER_TEMP/ui-state.txt"; then break; fi
+    if [[ "$scope" != authenticated ]] && grep -q 'auth=true' "$RUNNER_TEMP/ui-state.txt"; then break; fi
     if [[ "$scope" == launch ]] && grep -q 'blocker=true' "$RUNNER_TEMP/ui-state.txt"; then break;fi
     if [[ "$scope" == settings ]] && grep -q 'exception=true' "$RUNNER_TEMP/ui-state.txt"; then break;fi
     if [[ "$scope" == confirm ]] && grep -q 'confirmation=true' "$RUNNER_TEMP/ui-state.txt"; then break;fi
@@ -211,10 +213,10 @@ if grep -q 'auth=true' "$RUNNER_TEMP/final.txt" && grep -q 'role=confirm rc=0' "
   limit 10 "$RUNNER_TEMP/qa-authorize" observe
   limit 10 "$RUNNER_TEMP/qa-authorize" choose
   sleep 1
-  limit 12 "$RUNNER_TEMP/qa-authorize" submit | tee "$RUNNER_TEMP/new-admin-auth.txt"
-  if grep -q 'submitted through visible OS button rc=0' "$RUNNER_TEMP/new-admin-auth.txt"; then
+  limit 35 "$RUNNER_TEMP/qa-authorize" keyboard | tee "$RUNNER_TEMP/new-admin-auth.txt"
+  if grep -q 'submitted with normal Return' "$RUNNER_TEMP/new-admin-auth.txt"; then
     export QA_STAGE=after-admin
-    sleep 5; wait_state 26 5 final
+    sleep 5; wait_state 25 5 authenticated
   fi
   gui inspect | tee "$RUNNER_TEMP/final.txt"
 fi
