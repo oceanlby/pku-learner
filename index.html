@@ -159,9 +159,14 @@
             <summary>Android、iOS 和鸿蒙分别怎么用？</summary>
             <p>电脑打开桌面版后（已内置同步服务），Android 直接装 APK；iOS 可用 AltStore / SideStore / Sideloadly 签名安装 IPA，或直接用 Safari 打开电脑同步地址并添加到主屏幕；鸿蒙（HarmonyOS / HarmonyOS NEXT）推荐用华为浏览器打开电脑局域网同步地址并点击「添加到桌面」，作为免安装全屏应用使用。</p>
           </details>
+          <details id="mac-install" open>
+            <summary>Mac 提示「已损坏，无法打开」怎么办？</summary>
+            <p>请先取消打开。我们在 Apple 芯片和 Intel Mac 上检查了 v1.1.1 官方安装包，两份下载都完整，均未通过 macOS 安全检查。这个版本缺少 Apple 认可的开发者签名和公证，重复下载同一版本无法修复签名。</p>
+            <p>要检查下载是否完整，请将安装包的 SHA-256 与同一版本发布页的 <code>SHA256SUMS.txt</code> 对照。反馈时请附上安装包文件名和 macOS 版本。<a href="https://support.apple.com/zh-cn/102445">Apple 对这类提示的说明</a></p>
+          </details>
           <details>
-            <summary>Windows / macOS 安装时提示未知开发者怎么办？</summary>
-            <p>这是个人维护的免费项目，尚未购买商业代码签名与 Apple 公证证书。Windows 点击「更多信息 → 仍要运行」，macOS 在「系统设置 → 隐私与安全性」放行即可；下载后也可通过 SHA256SUMS.txt 核对文件哈希。</p>
+            <summary>Windows 安装时为什么会提示未知发布者？</summary>
+            <p>Windows 安装包尚无商业代码签名，首次运行时可能出现 SmartScreen 提示。请先确认从官网下载，并用同一版本的 <code>SHA256SUMS.txt</code> 核对文件。确认继续安装时，可选择「更多信息 → 仍要运行」。</p>
           </details>
         </div>
       </div>

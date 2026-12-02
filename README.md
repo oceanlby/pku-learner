@@ -40,7 +40,7 @@
 | 平台 | 安装方式 |
 | --- | --- |
 | **Windows** | 下载 `Setup-*-win-x64.exe` 直接安装 |
-| **macOS** | 按芯片选择 `mac-arm64.dmg`（Apple 芯片）或 `mac-x64.dmg`（Intel） |
+| **macOS** | 已确认 v1.1.1 的 Apple 芯片版和 Intel 版均未通过 macOS 默认安全检查。请等待已签名并完成公证的版本。[Mac 安装说明](https://oceanlby.github.io/pku-learner/#mac-install) |
 | **Linux** | 下载 `linux-x86_64.AppImage`（需解锁系统密钥环保存登录状态） |
 | **Android** | 下载 `android.apk` 直接安装，在「设置 → 同步与设备」配对电脑 |
 | **iOS** | 下载 `ios-unsigned.ipa`（用 AltStore / SideStore / Sideloadly 安装），或用 Safari 打开电脑同步地址添加到主屏幕 |
@@ -56,4 +56,5 @@
 
 - **软件免费**：无订阅、无内购。仅在主动使用 AI 功能时按你填写的 API Key 由对应服务商计费。
 - **数据在本地**：教学网登录凭据经操作系统安全存储加密保存在本机，不会上传第三方服务器，也不会发送给手机端。
-- **签名提示**：个人维护项目暂未购买商业代码签名与 Apple 公证，Windows / macOS 首次安装如遇系统提示，核对 `SHA256SUMS.txt` 后放行即可。
+- **Mac 安装说明**　v1.1.1 的两个 Mac 安装包均缺少 Apple 认可的开发者签名，也未经 Apple 公证。如果提示「已损坏，无法打开」，请取消打开。可用同一版本的 `SHA256SUMS.txt` 检查下载是否完整。即使文件一致，系统仍会检查签名和公证。反馈时请附上安装包文件名和 macOS 版本。[Apple 对这类提示的说明](https://support.apple.com/zh-cn/102445)
+- **Windows 安装说明**　安装包尚无商业代码签名，首次运行时可能出现 SmartScreen 提示。请从官网下载并使用同一版本的 `SHA256SUMS.txt` 核对文件。

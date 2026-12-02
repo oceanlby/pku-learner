@@ -54,12 +54,13 @@ async function preferredInstaller(installers) {
 
 function buildCard(item, isRecommended) {
   const card = el('a', `dl-card${isRecommended ? ' recommended' : ''}`);
-  card.href = item.browser_download_url;
+  card.href = item.installHelp || item.browser_download_url;
   const icon = el('span', 'dl-icon');
   icon.innerHTML = item.meta.icon;
   const meta = el('span', 'dl-meta');
   const sizeText = Number.isFinite(item.size) && item.size > 0 ? ` · ${Math.max(1, Math.round(item.size / 1e6))} MB` : '';
-  meta.append(el('span', 'dl-name', item.meta.label), el('span', 'dl-sub', `${item.meta.sub}${sizeText}`));
+  const description = item.installHelp ? '此版本未通过 Mac 安全检查 · 查看说明' : `${item.meta.sub}${sizeText}`;
+  meta.append(el('span', 'dl-name', item.meta.label), el('span', 'dl-sub', description));
   card.append(icon, meta);
   if (isRecommended) card.append(el('span', 'dl-badge', '推荐'));
   return card;
@@ -78,7 +79,11 @@ function buildHarmonyCard() {
 async function renderRelease(info) {
   const assets = Array.isArray(info?.assets) ? info.assets.filter(verifiedAsset) : [];
   const installers = assets
-    .map((a) => ({ ...a, meta: assetMeta(a.name) }))
+    .map((a) => ({
+      ...a,
+      meta: assetMeta(a.name),
+      installHelp: /^pku-learner-1\.1\.1-mac-(arm64|x64)\.dmg$/.test(a.name) ? '#mac-install' : null,
+    }))
     .filter((a) => a.meta)
     .sort((a, b) => a.meta.order - b.meta.order);
 
@@ -93,7 +98,7 @@ async function renderRelease(info) {
     return;
   }
 
-  const preferred = await preferredInstaller(installers);
+  const preferred = await preferredInstaller(installers.filter((item) => !item.installHelp));
   if (preferred) {
     const hero = document.getElementById('hero-download');
     if (hero) {
