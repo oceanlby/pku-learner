@@ -1,0 +1,42 @@
+name: Build v1.1.1 Mac release packages
+on:
+  push:
+    branches: ['release/macos-1.1.1-refresh']
+    paths:
+      - '.github/workflows/build-mac-release.yml'
+      - 'scripts/manual-mac/**'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-26
+          - arch: x64
+            runner: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned signing tools
+        working-directory: scripts/manual-mac
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Sign and verify the official DMG and update ZIP
+        run: bash scripts/manual-mac/build.sh "${{ matrix.arch }}" "$RUNNER_TEMP/release"
+      - name: Install, open twice and exercise the bundled teaching tools
+        run: bash scripts/manual-mac/smoke.sh "$RUNNER_TEMP/release/pku-learner-1.1.1-mac-${{ matrix.arch }}.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-release-${{ matrix.arch }}
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
