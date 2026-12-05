@@ -1,0 +1,56 @@
+name: Replace v1.1.1 Mac release files
+on:
+  push:
+    branches: ['release/macos-1.1.1-refresh']
+    paths:
+      - '.github/workflows/replace-mac-release.yml'
+      - 'release/macos-1.1.1/**'
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: replace-pku-learner-v1.1.1-mac
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'oceanlby/pku-learner'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      BUILD_RUN: '47494192667'
+      BUILD_SHA: '845d420f620c98b12ffd700e3fee3834a1e70c62'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check both architecture builds passed on the intended commit
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" > "$RUNNER_TEMP/build.json"
+          jq -e --arg sha "$BUILD_SHA" '.conclusion == "success" and .head_sha == $sha and .head_branch == "release/macos-1.1.1-refresh" and .path == ".github/workflows/build-mac-release.yml"' "$RUNNER_TEMP/build.json"
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ env.BUILD_RUN }}
+          github-token: ${{ github.token }}
+          pattern: mac-release-*
+          path: dist
+      - name: Read the macOS versions recorded by the two machines
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN/logs" > "$RUNNER_TEMP/mac-build-logs.zip" || true
+      - name: Replace installers, updater ZIPs, compatibility links, checksums and installation guide
+        run: python3 release/macos-1.1.1/replace.py
+      - name: Verify the bytes delivered by the public download URLs
+        run: |
+          set -euo pipefail
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/v1.1.1"
+          for checksum in SHA256SUMS.txt SHA256SUMS-mac-manual-r1.txt; do
+            curl --fail --location --retry 3 --silent --show-error "$base/$checksum?revision=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/$checksum"
+          done
+          for arch in arm64 x64; do
+            for name in "pku-learner-1.1.1-mac-$arch.dmg" "pku-learner-1.1.1-mac-$arch.zip" "pku-learner-1.1.1-manual-r1-mac-$arch.dmg"; do
+              expected=$(awk -v n="$name" '$2==n{print $1}' "$RUNNER_TEMP"/SHA256SUMS*.txt)
+              actual=$(curl --fail --location --retry 3 --silent --show-error "$base/$name?revision=$GITHUB_RUN_ID" | sha256sum | cut -d' ' -f1)
+              test "$actual" = "$expected"
+              echo "Public download verified: $name $actual"
+            done
+          done
