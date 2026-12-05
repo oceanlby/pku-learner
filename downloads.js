@@ -88,10 +88,10 @@ async function renderRelease(info) {
   const manualLinks = document.getElementById('mac-manual-downloads');
   if (is111) {
     const file = (name) => assets.find((a) => a.name === name && a.browser_download_url === `${host}/releases/download/v1.1.1/${name}`);
-    const sums = file('SHA256SUMS-mac-manual-r1.txt');
+    const sums = file('SHA256SUMS.txt');
     const choices = [];
     for (const arch of ['arm64', 'x64']) {
-      const name = `pku-learner-1.1.1-manual-r1-mac-${arch}.dmg`;
+      const name = `pku-learner-1.1.1-mac-${arch}.dmg`;
       const meta = assetMeta(name);
       const manual = sums && file(name);
       if (manual) {
@@ -100,14 +100,18 @@ async function renderRelease(info) {
         choices.push(choice);
       }
       installers.push({
-        name, meta, installHelp: manual ? '#mac-install' : '#mac-original',
-        helpLabel: manual ? '未经 Apple 公证 · 查看手动安装步骤' : '原版未通过安全检查 · 查看说明',
+        name, meta, installHelp: manual ? '#mac-install' : `${host}/releases/tag/v1.1.1`,
+        helpLabel: manual ? '未经 Apple 公证 · 查看手动安装步骤' : '前往发布页核对安装包与校验清单',
       });
     }
     if (choices.length) {
-      const sumLink = el('a', '', '手动包 SHA-256 校验文件');
+      const sumLink = el('a', '', '完整 SHA-256 校验清单');
       sumLink.href = sums.browser_download_url;
       manualLinks?.replaceChildren(...choices, sumLink);
+    } else {
+      const releaseLink = el('a', '', '在 v1.1.1 发布页查看安装包和校验清单');
+      releaseLink.href = `${host}/releases/tag/v1.1.1`;
+      manualLinks?.replaceChildren(releaseLink);
     }
   }
   installers.sort((a, b) => a.meta.order - b.meta.order);

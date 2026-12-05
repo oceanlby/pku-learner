@@ -1,6 +1,6 @@
 {
   "tag_name": "v1.1.1",
-  "body": "## Mac 手动安装（v1.1.1 · manual-r1）\n\nMac 版永久免费。请在苹果菜单  →「关于本机」查看芯片，从下表选择文件名带有 `manual-r1` 的 DMG。手动包已用本地签名保护文件完整性，未经 Apple 公证。首次打开需要你决定是否信任 PKU Learner。\n\n| 「关于本机」显示 | 下载 |\n| --- | --- |\n| Apple M 系列芯片（如 M1、M2、M3） | [Apple 芯片版 DMG](https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/pku-learner-1.1.1-manual-r1-mac-arm64.dmg) |\n| Intel 处理器 | [Intel 版 DMG](https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/pku-learner-1.1.1-manual-r1-mac-x64.dmg) |\n\n1. **核对下载。** 打开「终端」，输入 `shasum -a 256`，再按一下空格键，把下载的 DMG 拖进终端并按回车。将结果与清单中同名文件的 SHA-256 对照，一致后继续。[手动包校验清单](https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/SHA256SUMS-mac-manual-r1.txt)\n2. **拷贝到「应用程序」。** 双击 DMG，把 **PKU Learner** 拖到访达侧边栏的「应用程序」。如果同名旧版正在运行，先退出，再按访达提示替换。拷贝完成后，打开访达的「应用程序」，从那里双击 **PKU Learner**。\n3. **为这个应用确认首次打开。** 如果 macOS 提示无法验证开发者或无法检查 App，请关闭提示。前往「系统设置 → 隐私与安全性」，向下找到明确写着 **PKU Learner** 的提示。确认信任这份下载后，点「仍要打开」，在随后的弹窗再次确认，并按系统要求在 Mac 的认证窗口输入**本机管理员密码**。[Apple 图文说明](https://support.apple.com/zh-cn/102445)\n4. **确认安装成功。** 等应用窗口出现，进入「教学网」。用 ⌘Q 完全退出，再从「应用程序」双击打开一次。\n\n如果提示「已损坏」或「将损坏你的电脑」，或校验值不一致，请停止安装并核对文件名。如果受管理的 Mac 没有「仍要打开」按钮，请联系设备管理员。反馈时请附 **macOS 版本、DMG 文件名和提示截图**。\n\n已在 Apple 芯片和 Intel Mac 上验证到系统的本机管理员认证窗口；认证后的首次进入和退出重开，仍待真实用户确认。\n\n## PKU Learner 1.1.1 · 真号实测体验打磨：归档未交提醒、手工标已交、已结束考试折叠与零笔记 A4 速查纸\n\n基于 11 门北大真实课程实测反馈，对 `v1.1.0` 做了 3 项针对性打磨：\n\n- **48 小时未交作业防漏交提醒覆盖「已归档」项 + 支持手工标记「已交」**：\n  - 即使平时习惯将看过的作业公告随手点「归档」，只要未提交且 48 小时内截止，「今天」页面仍会准确给出红条提醒（仅忽略的条目不提醒）。\n  - 针对校外平台（如 GitHub、Gradescope 或邮箱）提交、教学网未回传提交状态的作业，在「公告与作业」和「今天」提醒条上均可一键点击「标记已提交 / 已交」，同步消除「成绩与进度」的误计待完成数。\n- **「考试周倒计时与考场」默认折叠已结束考试**：\n  - 顶部聚焦显示即将到来的期末/随堂考试，已结束的期中考试默认折叠为「查看 N 场已结束考试」，大幅压缩首屏占位，并优先导出未结束考试的 `.ics` 日程。\n- **「A4 速查纸」入口全课程常驻，支持零笔记直接起草**：\n  - 即使课程尚未生成课件笔记，工具栏也始终保留「A4 速查纸」按钮，打开后自动进入 Markdown/LaTeX 速查模板编辑模式，可直接编写公式并导出双栏 A4 PDF。\n\n### 验证与说明\n- 通过全量 TypeScript 类型检查、95 项跨 workspace 单元与同步测试、全套 4 组桌面端/移动端 E2E 测试及隔离真号实测复验。\n- 原始发布文件的校验值见 `SHA256SUMS.txt`，新增 Mac 手动安装包使用上方独立校验清单。\n",
+  "body": "## macOS 安装与启动修复\n\n**PKU Learner 永久免费。** v1.1.1 的 Mac 安装包已在原下载地址重新打包，修正了可能导致 Electron 框架在主窗口出现前被系统拒绝加载的签名配置。已经下载过 v1.1.1 且打开时闪退的用户，请重新下载并替换「应用程序」里的 PKU Learner，保留课程资料目录。\n\n| 「关于本机」显示 | 正式安装包 | 新包 SHA-256 前 12 位 |\n| --- | --- | --- |\n| Apple M 系列芯片 | [下载 Apple 芯片版](https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/pku-learner-1.1.1-mac-arm64.dmg) | `ca3385d9db7b` |\n| Intel 处理器 | [下载 Intel 版](https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/pku-learner-1.1.1-mac-x64.dmg) | `7fed08f12929` |\n\n1. 在「终端」输入 `shasum -a 256` 并加一个空格，把 DMG 拖入终端后按回车。请将完整的 64 位结果与清单中同名文件逐字核对。[完整 SHA-256 清单](https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/SHA256SUMS.txt)\n2. 双击 DMG，把 PKU Learner 拖到访达的「应用程序」。如果已安装旧包，请先退出旧应用，再按访达提示替换。\n3. 从「应用程序」双击 PKU Learner。此包采用本地临时签名，未经 Apple 公证。如果 macOS 提示无法验证开发者，请先关闭提示。确认信任这份下载后，在「系统设置 → 隐私与安全性」找到明确写着 PKU Learner 的「仍要打开」，按提示在本机完成认证。[Apple 首次打开说明](https://support.apple.com/zh-cn/102445)\n4. 打开「教学网」，用 `⌘Q` 完全退出，再从「应用程序」打开一次。\n\n带 `manual-r1` 的旧链接也已换成对应芯片的新版 DMG。使用这些文件名时请下载更新后的[手动包校验清单](https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/SHA256SUMS-mac-manual-r1.txt)。若校验不一致，或系统提示「已损坏」「将损坏你的电脑」，请停止安装该文件。\n\nApple 芯片（macOS 26.7.2）和 Intel（macOS 15.7.9）构建机都已从「应用程序」两次打开教学网页面，并运行随包的 PDF、OCR 和音频工具。反馈中 macOS 26.6.2 的浏览器下载及首次管理员授权流程仍待用户环境复验。\n\n## PKU Learner 1.1.1 · 真号实测体验打磨：归档未交提醒、手工标已交、已结束考试折叠与零笔记 A4 速查纸\n\n基于 11 门北大真实课程实测反馈，对 `v1.1.0` 做了 3 项针对性打磨：\n\n- **48 小时未交作业防漏交提醒覆盖「已归档」项 + 支持手工标记「已交」**：\n  - 即使平时习惯将看过的作业公告随手点「归档」，只要未提交且 48 小时内截止，「今天」页面仍会准确给出红条提醒（仅忽略的条目不提醒）。\n  - 针对校外平台（如 GitHub、Gradescope 或邮箱）提交、教学网未回传提交状态的作业，在「公告与作业」和「今天」提醒条上均可一键点击「标记已提交 / 已交」，同步消除「成绩与进度」的误计待完成数。\n- **「考试周倒计时与考场」默认折叠已结束考试**：\n  - 顶部聚焦显示即将到来的期末/随堂考试，已结束的期中考试默认折叠为「查看 N 场已结束考试」，大幅压缩首屏占位，并优先导出未结束考试的 `.ics` 日程。\n- **「A4 速查纸」入口全课程常驻，支持零笔记直接起草**：\n  - 即使课程尚未生成课件笔记，工具栏也始终保留「A4 速查纸」按钮，打开后自动进入 Markdown/LaTeX 速查模板编辑模式，可直接编写公式并导出双栏 A4 PDF。\n\n### 验证与说明\n- 通过全量 TypeScript 类型检查、95 项跨 workspace 单元与同步测试、全套 4 组桌面端/移动端 E2E 测试及隔离真号实测复验。\n- 正式下载文件的校验值见 `SHA256SUMS.txt`。旧链接中的 `manual-r1` 文件名使用上方手动包校验清单。\n",
   "html_url": "https://github.com/oceanlby/pku-learner/releases/tag/v1.1.1",
   "assets": [
     {
@@ -25,22 +25,22 @@
     },
     {
       "name": "pku-learner-1.1.1-mac-arm64.dmg",
-      "size": 316841562,
+      "size": 344340684,
       "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/pku-learner-1.1.1-mac-arm64.dmg"
     },
     {
       "name": "pku-learner-1.1.1-mac-arm64.zip",
-      "size": 317739166,
+      "size": 315848447,
       "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/pku-learner-1.1.1-mac-arm64.zip"
     },
     {
       "name": "pku-learner-1.1.1-mac-x64.dmg",
-      "size": 320916874,
+      "size": 361316942,
       "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/pku-learner-1.1.1-mac-x64.dmg"
     },
     {
       "name": "pku-learner-1.1.1-mac-x64.zip",
-      "size": 322899569,
+      "size": 327921674,
       "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/pku-learner-1.1.1-mac-x64.zip"
     },
     {
@@ -50,12 +50,12 @@
     },
     {
       "name": "pku-learner-1.1.1-manual-r1-mac-arm64.dmg",
-      "size": 347058725,
+      "size": 344340684,
       "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/pku-learner-1.1.1-manual-r1-mac-arm64.dmg"
     },
     {
       "name": "pku-learner-1.1.1-manual-r1-mac-x64.dmg",
-      "size": 361342845,
+      "size": 361316942,
       "browser_download_url": "https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/pku-learner-1.1.1-manual-r1-mac-x64.dmg"
     },
     {
