@@ -12,10 +12,14 @@
 </div>
 
 <p align="center">
-  <a href="screenshots/showcase-hero.webp">
-    <img src="screenshots/showcase-hero.webp" alt="PKU Learner 桌面端与手机端预览" width="100%" />
+  <a href="screenshots/agenda.png">
+    <img src="screenshots/agenda.png" alt="PKU Learner 近期日程与课程资料库" width="100%" />
   </a>
 </p>
+
+## v1.2.0 新增近期日程
+
+在「教学网 → 课程」按未交作业或考试筛选近期安排，点开卡片查看原文。导出 `.ics` 会包含当前筛选的全部结果。一键加入日历时，会自动跳过已提交和已加入的条目。
 
 ## 主要功能
 
@@ -46,19 +50,15 @@
 | **iOS** | 下载 `ios-unsigned.ipa`（用 AltStore / SideStore / Sideloadly 安装），或用 Safari 打开电脑同步地址添加到主屏幕 |
 | **鸿蒙 HarmonyOS** | 华为浏览器打开电脑局域网同步地址 → 菜单「添加到桌面」即可作为全屏应用使用 |
 
-### macOS v1.1.1 手动安装
+### macOS v1.2.0 手动安装
 
-Mac 安装包已在原链接更新，修正了 Electron 框架可能在启动时被系统拒绝加载的签名配置。如果此前打开 v1.1.1 就闪退，请重新下载并替换「应用程序」里的 PKU Learner，保留原有课程资料目录。新版采用本地临时签名，未经 Apple 公证。
+Mac 版采用本地临时签名，未经 Apple 公证。升级时请手动下载 DMG 并替换应用，保留原有课程资料目录。
 
-1. 在「关于本机」查看芯片。Apple M 系列选 `pku-learner-1.1.1-mac-arm64.dmg`，Intel 选 `pku-learner-1.1.1-mac-x64.dmg`。同时下载最新的 `SHA256SUMS.txt`。[v1.1.1 发布附件](https://github.com/oceanlby/pku-learner/releases/tag/v1.1.1)
+1. 在「关于本机」查看芯片。Apple M 系列选 `pku-learner-1.2.0-mac-arm64.dmg`，Intel 选 `pku-learner-1.2.0-mac-x64.dmg`。同时下载最新的 `SHA256SUMS.txt`。[v1.2.0 发布附件](https://github.com/oceanlby/pku-learner/releases/tag/v1.2.0)
 2. 在「终端」输入 `shasum -a 256` 加一个空格，将 DMG 拖入终端后按回车。输出的校验值须与清单中同名文件逐字一致。
 3. 双击 DMG，在访达中把 PKU Learner 拖入「应用程序」。若已有旧版，请先退出旧应用，按提示替换，再从「应用程序」里双击打开。
 4. 若系统提示无法验证开发者，请关闭提示，在「系统设置 → 隐私与安全性」找到明确写着 PKU Learner 的「仍要打开」。如果愿意信任此文件，请点按、确认，并按系统提示输入本机管理员密码。
 5. 进入「教学网」，按 `⌘Q` 完全退出，再从「应用程序」双击打开一次。
-
-带 `manual-r1` 的历史链接现在也提供同一份新版 DMG。使用这些文件名时，请按更新后的独立清单核对。[手动包 SHA-256 清单](https://github.com/oceanlby/pku-learner/releases/download/v1.1.1/SHA256SUMS-mac-manual-r1.txt)
-
-已在 Apple 芯片的 macOS 26.7.2 和 Intel 的 macOS 15.7.9 上两次打开教学网页面。反馈环境 macOS 26.6.2 的首次下载授权流程仍待复验。
 
 如果校验不一致、出现「已损坏」或「将损坏你的电脑」，或设备策略阻止允许该应用，请停止安装该文件。[Apple 对这类提示的说明](https://support.apple.com/zh-cn/102445)
 

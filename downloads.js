@@ -12,7 +12,7 @@ const ICONS = {
 
 function assetMeta(name) {
   if (/\.exe$/i.test(name)) return { group: 'desktop', order: 1, label: 'Windows', sub: '64 位安装程序 (.exe)', icon: ICONS.win };
-  if (/\.dmg$/i.test(name) && /arm64/i.test(name)) return { group: 'desktop', order: 2, label: 'macOS · Apple 芯片', sub: 'M1 / M2 / M3 / M4 (.dmg)', icon: ICONS.mac };
+  if (/\.dmg$/i.test(name) && /arm64/i.test(name)) return { group: 'desktop', order: 2, label: 'macOS · Apple 芯片', sub: 'Apple M 系列 (.dmg)', icon: ICONS.mac };
   if (/\.dmg$/i.test(name)) return { group: 'desktop', order: 3, label: 'macOS · Intel', sub: 'Intel 处理器 (.dmg)', icon: ICONS.mac };
   if (/\.AppImage$/i.test(name)) return { group: 'desktop', order: 4, label: 'Linux', sub: 'x86_64 (.AppImage)', icon: ICONS.linux };
   if (/\.apk$/i.test(name)) return { group: 'mobile', order: 5, label: 'Android', sub: '直接安装 (.apk)', icon: ICONS.android };
@@ -79,19 +79,19 @@ function buildHarmonyCard() {
 async function renderRelease(info) {
   const assets = Array.isArray(info?.assets) ? info.assets.filter(verifiedAsset) : [];
   const versionTag = String(info?.tag_name || '').trim();
-  const is111 = versionTag === 'v1.1.1';
+  const manualMac = /^v\d+\.\d+\.\d+$/.test(versionTag);
   const installers = assets
-    .filter((a) => !(is111 && /\.dmg$/i.test(a.name)) && !/-1\.1\.1-(?:manual-r1-)?mac-(?:arm64|x64)\.dmg$/i.test(a.name))
+    .filter((a) => !/\.dmg$/i.test(a.name))
     .map((a) => ({ ...a, meta: assetMeta(a.name) }))
     .filter((a) => a.meta);
 
   const manualLinks = document.getElementById('mac-manual-downloads');
-  if (is111) {
-    const file = (name) => assets.find((a) => a.name === name && a.browser_download_url === `${host}/releases/download/v1.1.1/${name}`);
+  if (manualMac) {
+    const file = (name) => assets.find((a) => a.name === name && a.browser_download_url === `${host}/releases/download/${versionTag}/${name}`);
     const sums = file('SHA256SUMS.txt');
     const choices = [];
     for (const arch of ['arm64', 'x64']) {
-      const name = `pku-learner-1.1.1-mac-${arch}.dmg`;
+      const name = `pku-learner-${versionTag.slice(1)}-mac-${arch}.dmg`;
       const meta = assetMeta(name);
       const manual = sums && file(name);
       if (manual) {
@@ -100,7 +100,7 @@ async function renderRelease(info) {
         choices.push(choice);
       }
       installers.push({
-        name, meta, installHelp: manual ? '#mac-install' : `${host}/releases/tag/v1.1.1`,
+        name, meta, installHelp: manual ? '#mac-install' : `${host}/releases/tag/${versionTag}`,
         helpLabel: manual ? '未经 Apple 公证 · 查看手动安装步骤' : '前往发布页核对安装包与校验清单',
       });
     }
@@ -109,8 +109,8 @@ async function renderRelease(info) {
       sumLink.href = sums.browser_download_url;
       manualLinks?.replaceChildren(...choices, sumLink);
     } else {
-      const releaseLink = el('a', '', '在 v1.1.1 发布页查看安装包和校验清单');
-      releaseLink.href = `${host}/releases/tag/v1.1.1`;
+      const releaseLink = el('a', '', `在 ${versionTag} 发布页查看安装包和校验清单`);
+      releaseLink.href = `${host}/releases/tag/${versionTag}`;
       manualLinks?.replaceChildren(releaseLink);
     }
   }
@@ -170,7 +170,7 @@ async function renderRelease(info) {
   const notes = el('details', 'install-notes');
   notes.append(
     el('summary', '', '各平台安装说明'),
-    el('p', '', 'macOS 芯片可在左上角「关于本机」确认；Linux 需解锁系统密钥环保存登录状态。iOS 安装包为未签名真机包，可使用 AltStore、SideStore 或 Sideloadly 安装，也可直接在 Safari 添加到主屏幕。鸿蒙设备推荐用华为浏览器访问电脑局域网地址并添加到桌面，或使用源码仓中的 apps/harmony/ 在 DevEco Studio 自建安装包。'),
+    el('p', '', 'macOS 芯片可在左上角「关于本机」确认；Linux 需解锁系统密钥环保存登录状态。iOS 安装包为未签名真机包，可使用 AltStore、SideStore 或 Sideloadly 安装，也可直接在 Safari 添加到主屏幕。鸿蒙设备推荐用华为浏览器访问电脑局域网地址并添加到桌面并添加到桌面。'),
   );
 
   panel.replaceChildren(head, desktopGroup, mobileGroup, notes);

@@ -1,4 +1,8 @@
 const views = {
+  agenda: {
+    alt: '近期日程和课程资料库',
+    detail: '筛出未交作业或考试，查看时间和考场，再把筛选结果导出为日历文件。',
+  },
   hero: {
     alt: 'PKU Learner 桌面端与手机端界面预览',
     detail: '电脑端同步教学网资料库，手机端（Android / iOS / 鸿蒙）局域网配对后随时查看并支持离线缓存。',
@@ -47,11 +51,13 @@ for (const link of links) {
     const nextSrc = link.getAttribute('href');
     const pre = new Image();
     pre.onload = () => {
+      if (!link.classList.contains("active")) return;
       image.src = nextSrc;
       image.alt = view.alt;
       image.classList.remove('is-swapping');
     };
     pre.onerror = () => {
+      if (!link.classList.contains("active")) return;
       image.src = nextSrc;
       image.classList.remove('is-swapping');
     };
