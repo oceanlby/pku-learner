@@ -51,67 +51,38 @@ jobs:
           if not release["draft"] or not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
               raise SystemExit("A versioned draft release is required.")
           version = tag[1:]
-          names = {
-              "pku-learner-macOS-arm64": [f"pku-learner-{version}-mac-arm64.{ext}" for ext in ("dmg", "zip")],
-              "pku-learner-macOS-x64": [f"pku-learner-{version}-mac-x64.{ext}" for ext in ("dmg", "zip")],
-              "pku-learner-Linux-x64": [f"pku-learner-{version}-linux-x86_64.AppImage"],
-              "pku-learner-Windows-x64": [f"pku-learner-Setup-{version}-win-x64.exe"],
-          }
-
-          def file_digest(path):
-              with path.open("rb") as handle:
-                  return "sha256:" + hashlib.file_digest(handle, "sha256").hexdigest()
-
-          artifacts = json.loads(inputs["artifacts"])
-          if sorted(artifact["name"] for artifact in artifacts) != sorted(names):
-              raise SystemExit("Expected all desktop platforms exactly once.")
+          expected = {f'pku-learner-{version}-mac-{arch}.{ext}' for arch in ('arm64','x64') for ext in ('zip','dmg')}
+          expected.update([f'pku-learner-Setup-{version}-win-x64.exe', f'pku-learner-{version}-linux-x86_64.AppImage', f'pku-learner-{version}-android.apk', f'pku-learner-{version}-ios-unsigned.ipa'])
+          artifacts = json.loads(inputs['artifacts'])
+          if sorted(item['name'] for item in artifacts) != sorted(expected):
+              raise SystemExit('Missing or unexpected file')
           checksums = []
-          for artifact in artifacts:
-              platform = artifact["name"]
-              expected = names[platform]
-              url = artifact["url"]
-              location = urllib.parse.urlparse(url)
-              if location.scheme != "https" or not location.hostname.endswith(".blob.core.windows.net"):
-                  raise SystemExit("Unexpected artifact host.")
-              print(f"::add-mask::{url}", flush=True)
-              archive = Path(os.environ["RUNNER_TEMP"], platform + ".zip")
+          for item in artifacts:
+              name, url = item['name'], item['url']
+              parsed = urllib.parse.urlparse(url)
+              if parsed.scheme != 'https' or parsed.netloc != 'release-assets.githubusercontent.com':
+                  raise SystemExit('Unexpected host')
+              print(f'::add-mask::{url}',flush=True)
               try:
-                  with urllib.request.urlopen(url, timeout=60) as response, archive.open("wb") as output:
-                      shutil.copyfileobj(response, output, 1024 * 1024)
+                  with urllib.request.urlopen(url,timeout=120) as response, open(name,'wb') as out:
+                      shutil.copyfileobj(response,out,1024*1024)
               except Exception:
-                  raise SystemExit(f"Could not download the binary archive for {platform}.") from None
-              if archive.stat().st_size != artifact["size"] or file_digest(archive) != artifact["digest"]:
-                  raise SystemExit(f"Archive verification failed for {platform}.")
-              with zipfile.ZipFile(archive) as bundle:
-                  if sorted(bundle.namelist()) != sorted(expected):
-                      raise SystemExit(f"Unexpected contents in {platform}.")
-                  for name in expected:
-                      with bundle.open(name) as source, Path(name).open("wb") as output:
-                          shutil.copyfileobj(source, output, 1024 * 1024)
-              archive.unlink()
+                  raise SystemExit('Download failed: '+name) from None
+              with open(name,'rb') as stream:
+                  digest = hashlib.file_digest(stream,'sha256').hexdigest()
+              if 'sha256:'+digest != item['digest'] or Path(name).stat().st_size != item['size']:
+                  raise SystemExit('Digest or size mismatch: '+name)
+              checksums.append(f'{digest}  {name}')
+          Path('SHA256SUMS.txt').write_text(chr(10).join(sorted(checksums))+chr(10))
+          for name in sorted(expected | {'SHA256SUMS.txt'}):
               current = gh_json(route)
-              if not current["draft"] or current["tag_name"] != tag:
-                  raise SystemExit("The destination release changed.")
-              existing = {item["name"]: item for item in current["assets"]}
-              for name in expected:
-                  digest = file_digest(Path(name))
-                  if name in existing:
-                      if existing[name]["digest"] != digest:
-                          raise SystemExit(f"Existing asset differs: {name}")
-                  else:
-                      subprocess.run(["gh", "release", "upload", tag, name, "--repo", repo], check=True)
-                  checksums.append(f"{digest.removeprefix('sha256:')}  {name}\n")
-                  print(f"Verified {name}", flush=True)
-
-          current = gh_json(route)
-          if not current["draft"] or current["tag_name"] != tag:
-              raise SystemExit("The destination release changed.")
-          sums = Path("SHA256SUMS.txt")
-          sums.write_text("".join(sorted(checksums)), encoding="ascii")
-          existing_sums = next((item for item in current["assets"] if item["name"] == sums.name), None)
-          if existing_sums:
-              if existing_sums["digest"] != file_digest(sums):
-                  raise SystemExit("Existing checksum file differs.")
-          else:
-              subprocess.run(["gh", "release", "upload", tag, sums.name, "--repo", repo], check=True)
+              if not current['draft'] or current['tag_name'] != tag:
+                  raise SystemExit('Draft changed')
+              prior = next((a for a in current['assets'] if a['name']==name),None)
+              if prior:
+                  with open(name,'rb') as stream:
+                      if prior['digest'] != 'sha256:'+hashlib.file_digest(stream,'sha256').hexdigest():
+                          raise SystemExit('Different existing file: '+name)
+                  continue
+              subprocess.run(['gh','release','upload',tag,name,'-R',repo],check=True)
           PY
