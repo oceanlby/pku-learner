@@ -12,14 +12,14 @@
 </div>
 
 <p align="center">
-  <a href="screenshots/agenda.png">
-    <img src="screenshots/agenda.png" alt="PKU Learner 近期日程与课程资料库" width="100%" />
+  <a href="screenshots/calendar-130.png">
+    <img src="screenshots/calendar-130.png" alt="PKU Learner 全天日历" width="100%" />
   </a>
 </p>
 
-## v1.2.0 新增近期日程
+## v1.3.0 全天日历
 
-在「教学网 → 课程」按未交作业或考试筛选近期安排，点开卡片查看原文。导出 `.ics` 会包含当前筛选的全部结果。一键加入日历时，会自动跳过已提交和已加入的条目。
+从早八到晚课，点击空白处添加日程。跨夜活动在两天里分段显示，点任一段都能编辑。 手机端可切换周列表和单日时间轴。自动规划仍沿用原来的工作时间。
 
 ## 主要功能
 
@@ -50,11 +50,11 @@
 | **iOS** | 下载 `ios-unsigned.ipa`（用 AltStore / SideStore / Sideloadly 安装），或用 Safari 打开电脑同步地址添加到主屏幕 |
 | **鸿蒙 HarmonyOS** | 华为浏览器打开电脑局域网同步地址 → 菜单「添加到桌面」即可作为全屏应用使用 |
 
-### macOS v1.2.0 手动安装
+### macOS v1.3.0 手动安装
 
 Mac 版采用本地临时签名，未经 Apple 公证。升级时请手动下载 DMG 并替换应用，保留原有课程资料目录。
 
-1. 在「关于本机」查看芯片。Apple M 系列选 `pku-learner-1.2.0-mac-arm64.dmg`，Intel 选 `pku-learner-1.2.0-mac-x64.dmg`。同时下载最新的 `SHA256SUMS.txt`。[v1.2.0 发布附件](https://github.com/oceanlby/pku-learner/releases/tag/v1.2.0)
+1. 在「关于本机」查看芯片。Apple M 系列选 `pku-learner-1.3.0-mac-arm64.dmg`，Intel 选 `pku-learner-1.3.0-mac-x64.dmg`。同时下载最新的 `SHA256SUMS.txt`。[v1.3.0 发布附件](https://github.com/oceanlby/pku-learner/releases/tag/v1.3.0)
 2. 在「终端」输入 `shasum -a 256` 加一个空格，将 DMG 拖入终端后按回车。输出的校验值须与清单中同名文件逐字一致。
 3. 双击 DMG，在访达中把 PKU Learner 拖入「应用程序」。若已有旧版，请先退出旧应用，按提示替换，再从「应用程序」里双击打开。
 4. 若系统提示无法验证开发者，请关闭提示，在「系统设置 → 隐私与安全性」找到明确写着 PKU Learner 的「仍要打开」。如果愿意信任此文件，请点按、确认，并按系统提示输入本机管理员密码。
