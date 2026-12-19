@@ -12,14 +12,20 @@
 </div>
 
 <p align="center">
-  <a href="screenshots/calendar-130.png">
-    <img src="screenshots/calendar-130.png" alt="PKU Learner 全天日历" width="100%" />
+  <a href="screenshots/review-200.png">
+    <img src="screenshots/review-200.png" alt="PKU Learner 复习中心" width="100%" />
   </a>
 </p>
 
-## v1.3.1 笔记保护与考试日程
+## v2.0.0 期末复习中心
 
-手改笔记在重新生成时受到保护，编辑中断后可以恢复本机草稿。闪卡筛选不再跳过下一张，A4 草稿按课程保留。修正考试时段、同名作业状态和跨夜日程统计。升级后请重新同步教学网，并在电脑在线时重新缓存手机笔记。
+> Android 老用户请保留旧应用。v2.0.0 与 v1.3.0、v1.3.1 的 APK 签名不同，无法直接覆盖安装。卸载可能清除仅在手机上的数据。请先保存本机内容，也可保留旧版，用手机浏览器打开新版电脑端的配对地址。
+
+从「教学网 → 复习中心」进入，或在「成绩与进度」点击某场考试的「开始复习」。核对考场与座位，勾选课件、复习页段和笔记，继续上次阅读。可随时标记不会页、练往年卷，或在冲刺队列集中重做错页和闪卡。
+
+- **A4 速查纸** 可选择笔记重点、闪卡和页码摘录。先看实际 PDF 页数，再决定是否删减或调整排版。
+- **离线检查** 在电脑上准备本课程的手机离线包，手机与电脑配对后进入同一课程的「手机离线」下载。离线副本只读，考前请核对准备时间、可读数和失败项。
+- **学习记录备份** 在「备份与恢复」导出本机记录。A4 草稿需要单独勾选，只能在原资料库恢复。课程文件夹仍需另行备份。
 
 ## 主要功能
 
@@ -46,15 +52,15 @@
 | **Windows** | 下载 `Setup-*-win-x64.exe` 直接安装 |
 | **macOS** | 在「关于本机」查看芯片，选择 Apple 芯片或 Intel 的 DMG 安装。[Mac 安装步骤与下载](https://oceanlby.github.io/pku-learner/#mac-install) |
 | **Linux** | 下载 `linux-x86_64.AppImage`（需解锁系统密钥环保存登录状态） |
-| **Android** | 下载 `android.apk` 直接安装，在「设置 → 同步与设备」配对电脑 |
+| **Android** | 首次使用可安装 `android.apk`，在「设置 → 同步与设备」配对电脑 |
 | **iOS** | 下载 `ios-unsigned.ipa`（用 AltStore / SideStore / Sideloadly 安装），或用 Safari 打开电脑同步地址添加到主屏幕 |
 | **鸿蒙 HarmonyOS** | 华为浏览器打开电脑局域网同步地址 → 菜单「添加到桌面」即可作为全屏应用使用 |
 
-### macOS v1.3.1 手动安装
+### macOS v2.0.0 手动安装
 
 Mac 版采用本地临时签名，未经 Apple 公证。升级时请手动下载 DMG 并替换应用，保留原有课程资料目录。
 
-1. 在「关于本机」查看芯片。Apple M 系列选 `pku-learner-1.3.1-mac-arm64.dmg`，Intel 选 `pku-learner-1.3.1-mac-x64.dmg`。同时下载最新的 `SHA256SUMS.txt`。[v1.3.1 发布附件](https://github.com/oceanlby/pku-learner/releases/tag/v1.3.1)
+1. 在「关于本机」查看芯片。Apple M 系列选 `pku-learner-2.0.0-mac-arm64.dmg`，Intel 选 `pku-learner-2.0.0-mac-x64.dmg`。同时下载最新的 `SHA256SUMS.txt`。[v2.0.0 发布附件](https://github.com/oceanlby/pku-learner/releases/tag/v2.0.0)
 2. 在「终端」输入 `shasum -a 256` 加一个空格，将 DMG 拖入终端后按回车。输出的校验值须与清单中同名文件逐字一致。
 3. 双击 DMG，在访达中把 PKU Learner 拖入「应用程序」。若已有旧版，请先退出旧应用，按提示替换，再从「应用程序」里双击打开。
 4. 若系统提示无法验证开发者，请关闭提示，在「系统设置 → 隐私与安全性」找到明确写着 PKU Learner 的「仍要打开」。如果愿意信任此文件，请点按、确认，并按系统提示输入本机管理员密码。
