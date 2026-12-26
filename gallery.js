@@ -1,5 +1,5 @@
 const views = {
-  review: { alt: 'PKU Learner 复习中心', detail: '从下一场考试开始，核对座位和提醒，按页选择范围。把不会的课件页和卡片放进同一轮冲刺。' },
+  review: { alt: 'PKU Learner 复习中心', detail: '核对考场和座位，接着上次的页码读。点「考前 10 分钟」，用错页、闪卡和重点公式做一轮速练。' },
   calendar: { alt: 'PKU Learner 晚间日程', detail: '从早八到晚课，点击空白处添加日程。跨夜活动在两天里分段显示，点任一段都能编辑。' },
   agenda: {
     alt: '近期日程和课程资料库',
